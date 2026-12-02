@@ -14,7 +14,10 @@ Gebruikt door:
 | Bestand | Wat het doet |
 |---|---|
 | `uRolandSysEx.pas` | RQ1- en DT1-berichten bouwen en lezen, Roland-checksum, adressen. Geen MIDI-toegang en geen UI. |
-| `tests/TestRolandSysEx.pas` | Consoleprogramma dat de unit controleert met berichten uit de Roland-documentatie. |
+| `uRolandChannel.pas` | Een SysEx-kanaal naar een Roland-apparaat: MIDI-poorten openen, een wachtrij met minimale afstand tussen berichten, ontvangen DT1-berichten doorgeven. Geen UI. |
+| `rtmidi\` | RtMidi: de Pascal-koppeling, DLL's, statische bibliotheken en het buildscript. Zie `rtmidi\README-RtMidi.md`. |
+| `tests/TestRolandSysEx.pas` | Consoleprogramma dat `uRolandSysEx` controleert met berichten uit de Roland-documentatie. |
+| `tests/TestRolandChannel.pas` | Controleert de wachtrij, en het echt verzenden en ontvangen als er een virtuele MIDI-poort is die terugstuurt (VSLoop-A, VSLoop-B of loopMIDI). |
 
 ## uRolandSysEx
 
@@ -69,12 +72,41 @@ Regels:
   ander commando dan DT1. Een apparaat dat meerdere model-ID's gebruikt (zoals de VSR-880) krijgt
   daarom één profiel per model-ID.
 
+## uRolandChannel
+
+Het kanaal naar het apparaat. Het heeft geen eigen klok: `Poll` krijgt de tijd (in ms) van de
+aanroeper, bijvoorbeeld vanuit een timer van 10 ms.
+
+```pascal
+uses uRolandSysEx, uRolandChannel;
+
+Channel := TRolandChannel.Create(RolandProfile([$00, $03], 4), $10, 40, 'MC303');
+Channel.OnDt1 := @Dt1Ontvangen;               // elk ontvangen, geldig DT1
+Channel.Open('Steinberg UR22-1', 'Steinberg UR22-1');   // een deel van de poortnaam is genoeg
+
+// elke 10 ms:
+Channel.Poll(GetTickCount64);
+
+Channel.SendData(adres, [waarde]);            // DT1
+Channel.RequestData(adres, 1);                // RQ1
+Channel.RequestIdentity;                      // universele Identity Request
+```
+
+- De wachtrij houdt minstens `AMinIntervalMs` (hier 40 ms) tussen twee berichten, want Roland-apparaten
+  verwerken geen berichten die te dicht op elkaar komen. `Poll` stuurt er hooguit een per keer.
+- Een `SendData` naar een adres dat al in de wachtrij staat vervangt de wachtende waarde. Draait
+  iemand aan een knop, dan gaat alleen de laatste waarde mee en loopt de wachtrij niet achter.
+- `OnMidi` meldt elk verstuurd en ontvangen bericht, voor een monitor of logboek.
+- Windows zet een volgnummer achter de poortnamen (`Steinberg UR22-1 0`) dat kan veranderen. Geef
+  daarom bij `Open` de naam zonder volgnummer.
+- Het kanaal heeft RtMidi nodig: zet ook `shared\rtmidi\rtmidi-dll` in het zoekpad.
+
 ## Gebruik in een project
 
 Voeg de map toe aan het zoekpad. Staat `shared` naast je project, dan is dat `..\shared`, en een map
 dieper (bijvoorbeeld `Lazarus\VSR-FMX`) `..\..\shared`.
 
-De unit compileert onder Delphi en onder Free Pascal (`{$MODE Delphi}`).
+De units compileren onder Delphi en onder Free Pascal (`{$MODE Delphi}`).
 
 ## Tests
 
@@ -84,6 +116,8 @@ Met Free Pascal, vanuit de map `tests`:
 mkdir ..\.build
 fpc -Fu.. -FE..\.build -FU..\.build TestRolandSysEx.pas
 ..\.build\TestRolandSysEx.exe
+fpc -Fu.. -Fu..\rtmidi\rtmidi-dll -FE..\.build -FU..\.build TestRolandChannel.pas
+..\.build\TestRolandChannel.exe
 ```
 
 Het programma meldt hoeveel controles slagen en stopt met een foutcode als er een mislukt. De
