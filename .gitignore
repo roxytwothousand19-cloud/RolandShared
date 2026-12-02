@@ -87,3 +87,16 @@ modules/
 .build/
 *.o
 *.ppu
+
+# RtMidi: prebuilt libraries and DLLs that are kept in the repo
+!rtmidi/rtmidi-dll/Win32/
+!rtmidi/rtmidi-dll/Win64/
+!rtmidi/rtmidi-dll/Win32/rtmidi.dll
+!rtmidi/rtmidi-dll/Win64/rtmidi.dll
+!rtmidi/rtmidi-lib/**/*.a
+!rtmidi/rtmidi-lib/**/*.o
+!rtmidi/rtmidi-lib/x86_64-win64/rtmidi.dll
+# RtMidi: local build tools and runtime libraries (see rtmidi/README-RtMidi.md), not in git
+rtmidi/rtmidi-lib/x86_64-win64/runtime/
+rtmidi/rtmidi-lib/tools/*.exe
+rtmidi/rtmidi-lib/tools/*.log

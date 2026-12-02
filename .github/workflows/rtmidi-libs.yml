@@ -1,0 +1,64 @@
+# Bouwt de statische RtMidi-bibliotheken (rtmidi/rtmidi-lib/<cpu>-<os>/librtmidi.a) voor de 64-bit
+# doelplatforms. Start handmatig (Actions -> "RtMidi libs" -> Run workflow), download daarna de
+# artifacts en zet ze in rtmidi/rtmidi-lib/ van deze repo.
+name: RtMidi libs
+
+on:
+  workflow_dispatch:
+    inputs:
+      rtmidi_version:
+        description: "RtMidi git-tag"
+        default: "6.1.0"
+
+env:
+  RTMIDI_VERSION: ${{ inputs.rtmidi_version || '6.1.0' }}
+
+jobs:
+  linux-x86_64:                        # desktop-Linux 64-bit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - run: bash rtmidi/rtmidi-lib/build.sh x86_64-linux
+      - uses: actions/upload-artifact@v4
+        with: { name: x86_64-linux, path: rtmidi/rtmidi-lib/x86_64-linux/ }
+
+  linux-aarch64:                       # Raspberry Pi OS 64-bit
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - run: bash rtmidi/rtmidi-lib/build.sh aarch64-linux
+      - uses: actions/upload-artifact@v4
+        with: { name: aarch64-linux, path: rtmidi/rtmidi-lib/aarch64-linux/ }
+
+  apple:                               # macOS arm64, macOS x86_64, iOS arm64
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          bash rtmidi/rtmidi-lib/build.sh aarch64-darwin
+          bash rtmidi/rtmidi-lib/build.sh x86_64-darwin
+          bash rtmidi/rtmidi-lib/build.sh aarch64-ios
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple
+          path: |
+            rtmidi/rtmidi-lib/aarch64-darwin/
+            rtmidi/rtmidi-lib/x86_64-darwin/
+            rtmidi/rtmidi-lib/aarch64-ios/
+
+  windows-x64:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc make git
+      - run: DLL=1 CXX=g++ AR=ar bash rtmidi/rtmidi-lib/build.sh x86_64-win64
+      - uses: actions/upload-artifact@v4
+        with: { name: x86_64-win64, path: rtmidi/rtmidi-lib/x86_64-win64/ }
