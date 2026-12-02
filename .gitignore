@@ -82,3 +82,8 @@ __recovery/
 # Boss dependency manager vendor folder https://github.com/HashLoad/boss
 modules/
 
+
+# FPC test build output
+.build/
+*.o
+*.ppu
