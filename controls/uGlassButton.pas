@@ -30,7 +30,9 @@ type
     FAllowAllUp: Boolean;
     FAutoToggle: Boolean;
     FLitColor: TColor;
+    FTint: TColor;
     FBmp: TBGRABitmap;
+    procedure SetTint(AValue: TColor);
     procedure SetDown(AValue: Boolean);
     procedure SetLitColor(AValue: TColor);
     procedure SetGroupIndex(AValue: Integer);
@@ -56,6 +58,8 @@ type
     property AutoToggle: Boolean read FAutoToggle write FAutoToggle;
     { De kleur van het ledje als het brandt (standaard rood). }
     property LitColor: TColor read FLitColor write SetLitColor;
+    { De kleur van het glas, bijvoorbeeld oranje voor een tabblad dat aandacht vraagt. clNone is wit. }
+    property Tint: TColor read FTint write SetTint;
     property Caption;
     property Font;
     property OnClick;
@@ -69,6 +73,7 @@ constructor TGlassButton.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   FLitColor := TColor($2828FF);                   // rood (BGR)
+  FTint := clNone;
   Cursor := crHandPoint;
   Width := 60;
   Height := 28;
@@ -88,6 +93,13 @@ procedure TGlassButton.SetLitColor(AValue: TColor);
 begin
   if FLitColor = AValue then Exit;
   FLitColor := AValue;
+  Invalidate;
+end;
+
+procedure TGlassButton.SetTint(AValue: TColor);
+begin
+  if FTint = AValue then Exit;
+  FTint := AValue;
   Invalidate;
 end;
 
@@ -184,7 +196,7 @@ end;
 
 procedure TGlassButton.Paint;
 var
-  lLit: TBGRAPixel;
+  lLit, lTint: TBGRAPixel;
   lBody, lGloss, lBorder: Byte;
   lLedR, lLedX, lLedY: Single;
   lTextTop, lTextH: Integer;
@@ -220,7 +232,15 @@ begin
   end;
 
   // het glas: een witte vulling met een glans op de bovenste helft en een lichte rand
-  FBmp.FillRoundRectAntialias(0.5, 0.5, Width - 1.5, Height - 1.5, 4, 4, BGRA(255, 255, 255, lBody));
+  if FTint = clNone then
+    FBmp.FillRoundRectAntialias(0.5, 0.5, Width - 1.5, Height - 1.5, 4, 4, BGRA(255, 255, 255, lBody))
+  else
+  begin
+    // gekleurd glas: een sterkere vulling in de kleur, zodat het tabblad opvalt
+    lTint := ColorToBGRA(ColorToRGB(FTint));
+    FBmp.FillRoundRectAntialias(0.5, 0.5, Width - 1.5, Height - 1.5, 4, 4,
+      BGRA(lTint.red, lTint.green, lTint.blue, Min(255, Integer(lBody) + 130)));
+  end;
   FBmp.FillRoundRectAntialias(2, 1.5, Width - 3, Height / 2, 3, 3, BGRA(255, 255, 255, lGloss));
   FBmp.RoundRectAntialias(0.5, 0.5, Width - 1.5, Height - 1.5, 4, 4, BGRA(255, 255, 255, lBorder), 1);
   FBmp.RoundRectAntialias(1.5, 1.5, Width - 2.5, Height - 2.5, 3, 3, BGRA(0, 0, 0, 38), 1);
