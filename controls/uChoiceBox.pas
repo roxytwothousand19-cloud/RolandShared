@@ -26,6 +26,7 @@ type
     FItemIndex: Integer;
     FText: string;
     FHot: Integer;                         // 0 niets, 1 pijl links, 2 pijl rechts, 3 het vak
+    FArrowSize: Integer;
     FOnChange: TNotifyEvent;
     procedure ItemsChanged(Sender: TObject);
     function GetText: string;
@@ -62,6 +63,9 @@ type
     property ItemIndex: Integer read FItemIndex write SetItemIndex;
     property Text: string read GetText write SetText;
     property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    { De breedte van de pijlknoppen; 0 is zo breed als het besturingselement hoog is. Een smalle box
+      houdt zo meer ruimte voor de tekst. }
+    property ArrowSize: Integer read FArrowSize write FArrowSize;
   published
     property Font;
     property Hint;
@@ -408,7 +412,10 @@ end;
 
 function TChoiceBox.ArrowWidth: Integer;
 begin
-  Result := Height;
+  if FArrowSize > 0 then
+    Result := FArrowSize
+  else
+    Result := Height;
   if Result > Width div 3 then Result := Width div 3;
 end;
 
