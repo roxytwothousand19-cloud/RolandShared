@@ -1,7 +1,8 @@
 # RolandSysShared
 
-Gedeelde Pascal-units voor programma's die met Roland-apparaten praten via MIDI SysEx. Bedoeld voor
-Delphi (FireMonkey) en Lazarus / Free Pascal. De units zijn gewone bronbestanden zonder
+Gedeelde Pascal-units voor programma's die met Roland-apparaten praten via MIDI SysEx, en de
+besturingselementen (knoppen, faders, displays) die ze daarbij gebruiken. Bedoeld voor Delphi
+(FireMonkey) en Lazarus / Free Pascal. De units zijn gewone bronbestanden zonder
 componentregistratie: zet de map in het zoekpad van je project.
 
 Gebruikt door:
@@ -15,8 +16,11 @@ Gebruikt door:
 |---|---|
 | `uRolandSysEx.pas` | RQ1- en DT1-berichten bouwen en lezen, Roland-checksum, adressen. Geen MIDI-toegang en geen UI. |
 | `uRolandChannel.pas` | Een SysEx-kanaal naar een Roland-apparaat: MIDI-poorten openen, een wachtrij met minimale afstand tussen berichten, ontvangen DT1-berichten doorgeven. Geen UI. |
+| `controls\` | De besturingselementen die hergebruikt worden: knop, LED-display, fader, LED-schakelaar, glasknop, envelope-tekening en een schaalhulp. Zie "Besturingselementen". |
 | `rtmidi\` | RtMidi: de Pascal-koppeling, DLL's, statische bibliotheken en het buildscript. Zie `rtmidi\README-RtMidi.md`. |
 | `tests/TestRolandSysEx.pas` | Consoleprogramma dat `uRolandSysEx` controleert met berichten uit de Roland-documentatie. |
+| `tests/TestKnobModel.pas`, `TestSegModel.pas`, `TestFaderModel.pas`, `TestEnvelope.pas` | Consoleprogramma's voor de rekenlagen van knop, display, fader en envelope. |
+| `tests/KnobSheet.lpr` | Tekent knoppen, displays en faders en slaat ze op als PNG, om het uiterlijk te bekijken. |
 | `tests/TestRolandChannel.pas` | Controleert de wachtrij, en het echt verzenden en ontvangen als er een virtuele MIDI-poort is die terugstuurt (VSLoop-A, VSLoop-B of loopMIDI). |
 
 ## uRolandSysEx
@@ -101,12 +105,43 @@ Channel.RequestIdentity;                      // universele Identity Request
   daarom bij `Open` de naam zonder volgnummer.
 - Het kanaal heeft RtMidi nodig: zet ook `shared\rtmidi\rtmidi-dll` in het zoekpad.
 
+## Besturingselementen (controls)
+
+In `controls\` staan de besturingselementen van de MC-303-editor. Het zijn gewone units zonder
+componentregistratie: maak ze in code (`TKnob.Create(Self)`, `Parent` zetten) en zet de map in het
+zoekpad. Ze zijn gemaakt voor Lazarus (LCL) en tekenen met
+[BGRABitmap](https://github.com/bgrabitmap/bgrabitmap), dat naast `shared` moet staan zoals in de
+README van de MC-303-editor (`..\..\lazarus-packages\bgrabitmap\bgrabitmap` vanaf een projectmap naast
+`shared`). De rekenlagen (`...Model`) hebben geen tekenwerk en geen LCL nodig en zijn dus ook los te
+testen en te gebruiken in FMX.
+
+| Unit | Wat het is |
+|---|---|
+| `uKnob`, `uKnobModel`, `uKnobPaint` | `TKnob`: een draaiknop, als ronde knop met een ring van streepjes of als keuzeknop met de namen van de standen eromheen. Model: waarde, hoek en hoe muis, wiel en toetsen de waarde veranderen. Paint: tekent op een BGRABitmap. |
+| `uSegDisplay`, `uSegModel`, `uSegPaint` | `TSegDisplay`: het rode zevensegmentdisplay. `Value` toont een getal in `Digits` cijfers (`070`; te groot: `---`), `Text` letters die met zeven segmenten kunnen, `LitColor` de kleur. |
+| `uFader`, `uFaderModel`, `uFaderPaint` | `TFader`: een schuif, liggend of staand (`Vertical`), met dezelfde bediening als de knop. |
+| `uLedSwitch` | `TLedSwitch`: een kleine schakelaar met een ledje (standaard groen). |
+| `uGlassButton` | `TGlassButton`: een knop in de vorm van de VSR-880-knopjes, van wit doorschijnend glas met een ledje bovenin dat rood brandt als de knop aan staat (`Down`). `AutoToggle` laat een klik wisselen, `GroupIndex` maakt van knoppen een groep waarvan er een aan staat. De API lijkt op die van `TSpeedButton`. |
+| `uEnvelopeView`, `uEnvelopeModel` | Een schets van een omhullende (attack, decay, release met een vast plateau), voor een apparaat zonder sustain-parameter. |
+| `uScaler` | `TScaler`: schaalt alles onder een besturing naar een percentage, steeds vanaf de ontwerpmaat (op 100%), dus zonder afrondingsverschil als je terugschaalt. Besturingen die later bijkomen worden op de huidige schaal gezet; een besturing met `Tag = cScaleSkipTag` doet niet mee. |
+
+Bediening van knop en fader: slepen (met Shift fijn), klikken (keuzeknop: rond de knop), het muiswiel
+(een stap, met Shift een tiende van het bereik), de toetsen (pijlen, PgUp/PgDn, Home/End) en
+dubbelklikken (terug naar de standaardwaarde). `SetValueSilent` zet een waarde zonder `OnChange`, voor
+een waarde die van het apparaat zelf komt.
+
+`tests\KnobSheet.lpr` tekent knoppen, displays en faders in een venster en slaat dat op als PNG, om het
+uiterlijk te controleren zonder een programma te starten (`lazbuild KnobSheet.lpi`, dan
+`..\.build\KnobSheet.exe knobs.png`).
+
 ## Gebruik in een project
 
 Voeg de map toe aan het zoekpad. Staat `shared` naast je project, dan is dat `..\shared`, en een map
-dieper (bijvoorbeeld `Lazarus\VSR-FMX`) `..\..\shared`.
+dieper (bijvoorbeeld `Lazarus\VSR-FMX`) `..\..\shared`. Voor de besturingselementen komt daar `controls`
+bij (`..\shared\controls`) en BGRABitmap.
 
-De units compileren onder Delphi en onder Free Pascal (`{$MODE Delphi}`).
+De units van de SysEx-code compileren onder Delphi en onder Free Pascal (`{$MODE Delphi}`). De
+besturingselementen zijn voor Lazarus.
 
 ## Tests
 
@@ -118,7 +153,15 @@ fpc -Fu.. -FE..\.build -FU..\.build TestRolandSysEx.pas
 ..\.build\TestRolandSysEx.exe
 fpc -Fu.. -Fu..\rtmidi\rtmidi-dll -FE..\.build -FU..\.build TestRolandChannel.pas
 ..\.build\TestRolandChannel.exe
+fpc -Fu..\controls -FE..\.build -FU..\.build TestKnobModel.pas
+fpc -Fu..\controls -FE..\.build -FU..\.build TestSegModel.pas
+fpc -Fu..\controls -FE..\.build -FU..\.build TestFaderModel.pas
+fpc -Fu..\controls -FE..\.build -FU..\.build TestEnvelope.pas
 ```
+
+De vier laatste testen de rekenlagen van de besturingselementen (knop, display, fader en envelope) en
+draaien met gewone Free Pascal, zonder LCL of BGRABitmap. Draai ze met `..\.build\TestKnobModel.exe`
+enzovoort. `TestFrame` in de MC-303-editor test de besturingselementen zelf (met LCL).
 
 Het programma meldt hoeveel controles slagen en stopt met een foutcode als er een mislukt. De
 verwachte berichten komen uit de MIDI Implementation van de MC-303 en uit de VSR-880-notities.
