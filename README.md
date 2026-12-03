@@ -16,7 +16,7 @@ Gebruikt door:
 |---|---|
 | `uRolandSysEx.pas` | RQ1- en DT1-berichten bouwen en lezen, Roland-checksum, adressen. Geen MIDI-toegang en geen UI. |
 | `uRolandChannel.pas` | Een SysEx-kanaal naar een Roland-apparaat: MIDI-poorten openen, een wachtrij met minimale afstand tussen berichten, ontvangen DT1-berichten doorgeven. Geen UI. |
-| `controls\` | De besturingselementen die hergebruikt worden: knop, LED-display, fader, LED-schakelaar, glasknop, envelope-tekening en een schaalhulp. Zie "Besturingselementen". |
+| `controls\` | De besturingselementen die hergebruikt worden: knop, LED-display, fader, LED-schakelaar, glasknop, keuzebox, envelope-tekening en een schaalhulp. Zie "Besturingselementen". |
 | `rtmidi\` | RtMidi: de Pascal-koppeling, DLL's, statische bibliotheken en het buildscript. Zie `rtmidi\README-RtMidi.md`. |
 | `tests/TestRolandSysEx.pas` | Consoleprogramma dat `uRolandSysEx` controleert met berichten uit de Roland-documentatie. |
 | `tests/TestKnobModel.pas`, `TestSegModel.pas`, `TestFaderModel.pas`, `TestEnvelope.pas` | Consoleprogramma's voor de rekenlagen van knop, display, fader en envelope. |
@@ -122,6 +122,7 @@ testen en te gebruiken in FMX.
 | `uFader`, `uFaderModel`, `uFaderPaint` | `TFader`: een schuif, liggend of staand (`Vertical`), met dezelfde bediening als de knop. |
 | `uLedSwitch` | `TLedSwitch`: een kleine schakelaar met een ledje (standaard groen). |
 | `uGlassButton` | `TGlassButton`: een knop in de vorm van de VSR-880-knopjes, van wit doorschijnend glas met een ledje bovenin dat rood brandt als de knop aan staat (`Down`). `AutoToggle` laat een klik wisselen, `GroupIndex` maakt van knoppen een groep waarvan er een aan staat. De API lijkt op die van `TSpeedButton`. |
+| `uChoiceBox` | `TChoiceBox`: een keuzebesturing in de stijl van de stappers van de VSR-880, in plaats van een uitklaplijstje: een pijl naar links, het gekozen item in een zwart vak en een pijl naar rechts. De pijlen, het muiswiel en de pijltoetsen kiezen het vorige of volgende item (rondlopend); een klik op het vak opent een lijst, zwart op wit met het item onder de muis wit op zwart. `AddHeader` zet een kopje in de lijst (wit op zwart, niet te kiezen) en `AddItem` geeft een item een getal mee (`Tag`). `Items`, `ItemIndex`, `Text` en `OnChange` werken als bij een `TComboBox`; `OnChange` komt alleen bij een keuze van de gebruiker. |
 | `uEnvelopeView`, `uEnvelopeModel` | Een schets van een omhullende (attack, decay, release met een vast plateau), voor een apparaat zonder sustain-parameter. |
 | `uScaler` | `TScaler`: schaalt alles onder een besturing naar een percentage, steeds vanaf de ontwerpmaat (op 100%), dus zonder afrondingsverschil als je terugschaalt. Besturingen die later bijkomen worden op de huidige schaal gezet; een besturing met `Tag = cScaleSkipTag` doet niet mee. |
 
