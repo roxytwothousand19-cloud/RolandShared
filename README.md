@@ -135,6 +135,21 @@ een waarde die van het apparaat zelf komt.
 uiterlijk te controleren zonder een programma te starten (`lazbuild KnobSheet.lpi`, dan
 `..\.build\KnobSheet.exe knobs.png`).
 
+### VSR-recorderstijl (`uVsr*`)
+
+Besturingen in het uiterlijk van de VSR-recorder (donkerblauw, Consolas, blauw accent), voor Lazarus
+(LCL) met BGRABitmap. Ze kennen geen MIDI en geen apparaat: je koppelt ze via `OnChange` en `Value`.
+
+| Unit | Wat het is |
+|---|---|
+| `uVsrTheme` | De kleuren (`clVsr...`, BGR) en het lettertype (`VSR_FONT`). |
+| `uVsrControl` | `TVsrControl`: de basis (BGRA-buffer, hover, `Title`). |
+| `uVsrKnob`, `uVsrFader` | `TVsrKnob` (ook bipolair) en `TVsrFader` (staand, met nulstreepje): slepen, shift voor fijn, wiel, toetsen, dubbelklik reset. |
+| `uVsrButton` | `TVsrButton`: knop in de soorten accent, mute, solo, rec, led en tab; `GroupIndex` voor tabs. |
+| `uVsrChoice` | `TVsrChoice`: pijlen plus een uitklaplijst in kolommen. |
+| `uVsrMatrix` | `TVsrMatrix`: een raster van rijen en kolommen met schakelaars en sendknoppen. |
+| `uVsrStrip` | `TVsrStrip`: een complete mixerstrip zoals bij de VSR: titel, ingang, twee sends met schakelaar, busknoppen (`SetBuses(['12','34','56','78'])`), EQ, pan, waarde, fader en M/S/R/L. `Parts` kiest wat erop staat; de fader krijgt de overgebleven hoogte. De besturingen zijn properties (`Fader`, `PanKnob`, `Bus[i]`, ...) om aan eigen gegevens te koppelen. |
+
 ## Gebruik in een project
 
 Voeg de map toe aan het zoekpad. Staat `shared` naast je project, dan is dat `..\shared`, en een map
