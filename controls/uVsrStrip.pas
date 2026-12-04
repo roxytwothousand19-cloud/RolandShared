@@ -324,7 +324,7 @@ begin
     begin
       FLevelRect := Rect(cPad, lY, cPad + lW, lY + 16);
       Inc(lY, 20);
-      FFader.SetBounds(cPad + (lW - 28) div 2, lY, 28, Max(40, lBottom - lY));
+      FFader.SetBounds(cPad, lY, lW, Max(40, lBottom - lY));
     end
     else
       FLevelRect := Rect(0, 0, 0, 0);

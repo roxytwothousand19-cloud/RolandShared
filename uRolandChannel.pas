@@ -74,6 +74,7 @@ type
     FLastError: string;
     FTxCount: Integer;
     FRxCount: Integer;
+    FTimeCode: Boolean;
     procedure HandleIncoming(const AMsg: TBytes);
     function GetPending: Integer;
   public
@@ -108,6 +109,8 @@ type
     property TxCount: Integer read FTxCount;
     property RxCount: Integer read FRxCount;
     property LastError: string read FLastError;
+    { Ook MIDI Time Code (quarter frames) doorlaten; vooraf aan Open instellen. Standaard uit. }
+    property ReceiveTimeCode: Boolean read FTimeCode write FTimeCode;
   end;
 
 implementation
@@ -227,7 +230,7 @@ begin
   Close;
   FLastError := '';
   try
-    FIn := TRtMidiInput.Create(FClientName, True, False);
+    FIn := TRtMidiInput.Create(FClientName, True, FTimeCode);
     FOut := TRtMidiOutput.Create(FClientName);
     lIndex := FIn.FindPort(AInNamePart);
     if lIndex < 0 then

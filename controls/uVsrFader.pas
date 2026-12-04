@@ -12,6 +12,9 @@ unit uVsrFader;
     dubbelklik of rechtsklik terug naar de standaardwaarde;
     pijltoetsen, PgUp/PgDn, Home/End na een klik of Tab.
 
+  Met AddMark komt er een schaal met opschriften links van de baan, met ShowMeter/Level een meterbalk rechts
+  ervan, en tijdens het slepen een waardevakje (ValueText) naast het hendel.
+
   OnChange komt bij een verandering door de gebruiker of via Value; SetValueSilent zonder OnChange. }
 
 interface
@@ -31,6 +34,13 @@ type
     FFine: Boolean;
     FOnChange: TNotifyEvent;
     FOnFormat: TVsrFormatEvent;
+    FMarkValue: array of Integer;
+    FMarkText: array of string;
+    FLevel: Double;
+    FShowMeter: Boolean;
+    procedure SetLevel(AValue: Double);
+    function TrackX: Single;
+    function HandleW: Integer;
     procedure SetValue(AValue: Integer);
     function TrackTop: Integer;
     function TrackBottom: Integer;
@@ -51,6 +61,12 @@ type
     procedure SetValueSilent(AValue: Integer);
     { De waarde die een streepje langs de baan krijgt (bijvoorbeeld 0 dB). }
     procedure SetZeroMark(AValue: Integer);
+    { Een schaal langs de baan (bijvoorbeeld dB): per streepje de waarde en het opschrift. }
+    procedure AddMark(AValue: Integer; const ACaption: string);
+    procedure ClearMarks;
+    { De meter naast de baan (0..1); ShowMeter zet de balk aan. }
+    property ShowMeter: Boolean read FShowMeter write FShowMeter;
+    property Level: Double read FLevel write SetLevel;
     function ValueText: string; override;
     property Min: Integer read FMin;
     property Max: Integer read FMax;
@@ -141,34 +157,99 @@ begin
   if Assigned(FOnFormat) then Result := FOnFormat(Self, FValue) else Result := IntToStr(FValue);
 end;
 
+procedure TVsrFader.AddMark(AValue: Integer; const ACaption: string);
+begin
+  SetLength(FMarkValue, Length(FMarkValue) + 1);
+  SetLength(FMarkText, Length(FMarkText) + 1);
+  FMarkValue[High(FMarkValue)] := AValue;
+  FMarkText[High(FMarkText)] := ACaption;
+  Invalidate;
+end;
+
+procedure TVsrFader.ClearMarks;
+begin
+  SetLength(FMarkValue, 0);
+  SetLength(FMarkText, 0);
+  Invalidate;
+end;
+
+procedure TVsrFader.SetLevel(AValue: Double);
+begin
+  AValue := EnsureRange(AValue, 0, 1);
+  if AValue = FLevel then Exit;
+  FLevel := AValue;
+  if FShowMeter then Invalidate;
+end;
+
+{ Met een schaal schuift de baan naar rechts om ruimte te laten voor de opschriften. }
+function TVsrFader.TrackX: Single;
+begin
+  if Length(FMarkValue) > 0 then Result := Width * 0.6 else Result := Width / 2;
+end;
+
+function TVsrFader.HandleW: Integer;
+begin
+  if Length(FMarkValue) > 0 then Result := 16 else Result := cHandleW;
+end;
+
 procedure TVsrFader.Paint;
 var
   lBmp: TBGRABitmap;
-  lCx, lY, lT, lB: Single;
+  lCx, lY, lT, lB, lMy: Single;
+  lHw: Single;
   i: Integer;
+  lR: TRect;
 begin
   lBmp := BeginDraw;
-  lCx := Width / 2;
+  lCx := TrackX;
+  lHw := HandleW / 2;
   lT := TrackTop;
   lB := TrackBottom;
   lY := PosOfValue(FValue);
   // streepjes langs de baan
-  for i := 0 to 10 do
-    lBmp.DrawLineAntialias(lCx - 9, lT + (lB - lT) * i / 10, lCx - 6, lT + (lB - lT) * i / 10,
-      VsrBGRA(clVsrLaneBorder), 1);
+  if Length(FMarkValue) > 0 then
+    for i := 0 to High(FMarkValue) do
+      lBmp.DrawLineAntialias(lCx - lHw - 3, PosOfValue(FMarkValue[i]), lCx - lHw + 1, PosOfValue(FMarkValue[i]),
+        VsrBGRA(clVsrLaneBorder), 1)
+  else
+    for i := 0 to 10 do
+      lBmp.DrawLineAntialias(lCx - 9, lT + (lB - lT) * i / 10, lCx - 6, lT + (lB - lT) * i / 10,
+        VsrBGRA(clVsrLaneBorder), 1);
   if FHasZero then
-    lBmp.DrawLineAntialias(lCx - 11, PosOfValue(FZero), lCx + 11, PosOfValue(FZero), VsrBGRA(clVsrTextDim), 1);
+    lBmp.DrawLineAntialias(lCx - lHw - 3, PosOfValue(FZero), lCx + lHw + 1, PosOfValue(FZero), VsrBGRA(clVsrTextDim), 1);
+  // de meter
+  if FShowMeter then
+  begin
+    lBmp.FillRect(Round(lCx + lHw + 3), Round(lT), Width - 1, Round(lB) + 1, VsrBGRA(clVsrInk), dmSet);
+    lMy := lB - FLevel * (lB - lT);
+    lBmp.FillRect(Round(lCx + lHw + 3), Round(lMy), Width - 1, Round(lB) + 1, VsrBGRA(clVsrGreenOn), dmSet);
+  end;
   // de baan en het gevulde deel
   lBmp.DrawLineAntialias(lCx, lT, lCx, lB, VsrBGRA(clVsrInk), 4, False);
   lBmp.DrawLineAntialias(lCx, lY, lCx, lB, VsrBGRA(clVsrAccent), 4, False);
   // het hendel
-  lBmp.FillRoundRectAntialias(lCx - cHandleW / 2, lY - cHandleH / 2, lCx + cHandleW / 2, lY + cHandleH / 2,
+  lBmp.FillRoundRectAntialias(lCx - lHw, lY - cHandleH / 2, lCx + lHw, lY + cHandleH / 2,
     2, 2, VsrBGRA(clVsrHandle));
-  lBmp.DrawLineAntialias(lCx - cHandleW / 2 + 3, lY, lCx + cHandleW / 2 - 3, lY, VsrBGRA(clVsrInk), 1);
+  lBmp.DrawLineAntialias(lCx - lHw + 3, lY, lCx + lHw - 3, lY, VsrBGRA(clVsrInk), 1);
   if Focused or Hover then
-    lBmp.RoundRectAntialias(lCx - cHandleW / 2, lY - cHandleH / 2, lCx + cHandleW / 2, lY + cHandleH / 2,
+    lBmp.RoundRectAntialias(lCx - lHw, lY - cHandleH / 2, lCx + lHw, lY + cHandleH / 2,
       2, 2, VsrBGRA(clVsrAccent), 1);
   EndDraw;
+  // opschriften van de schaal
+  for i := 0 to High(FMarkValue) do
+  begin
+    lMy := PosOfValue(FMarkValue[i]);
+    PaintText(Rect(0, Round(lMy) - 6, Round(lCx - lHw - 3), Round(lMy) + 6), FMarkText[i], clVsrTextDim, 9, taRightJustify);
+  end;
+  // het waardevakje tijdens het slepen
+  if FDragging then
+  begin
+    lR := Rect(0, Round(lY) - 8, Round(lCx - lHw + 2), Round(lY) + 8);
+    Canvas.Brush.Color := clVsrHandle;
+    Canvas.Pen.Color := clVsrInk;
+    Canvas.Rectangle(lR);
+    PaintText(lR, ValueText, clVsrInk, 10, taCenter, True);
+  end;
 end;
 
 procedure TVsrFader.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
@@ -182,6 +263,7 @@ begin
   end;
   if Button <> mbLeft then Exit;
   FDragging := True;
+  Invalidate;
   FFine := ssShift in Shift;
   if FFine then
   begin
@@ -218,6 +300,7 @@ procedure TVsrFader.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Inte
 begin
   inherited MouseUp(Button, Shift, X, Y);
   FDragging := False;
+  Invalidate;
   MouseCapture := False;
 end;
 
