@@ -135,11 +135,11 @@ begin
       if lOn then lText := clWhite else lText := TColor($4444FF); end;
     vbLed: begin if lOn then lFill := clVsrGreenOn else lFill := clVsrInk2;
       if lOn then lText := TColor($111111) else lText := clVsrAccent; end;
-    vbTab: begin if lOn then lFill := clVsrAccent else lFill := clVsrLane;
+    vbTab: begin if lOn then lFill := clVsrOrange else lFill := clVsrLane;
       if lOn then lText := TColor($111111) else lText := clVsrTextDim; end;
   else
     begin
-      if lOn then lFill := clVsrAccent else lFill := clVsrBtnFill;
+      if lOn then lFill := clVsrOrange else lFill := clVsrBtnFill;
       if lOn then lText := TColor($000000) else lText := clVsrAccent;
     end;
   end;
