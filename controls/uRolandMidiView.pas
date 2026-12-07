@@ -20,23 +20,17 @@ interface
 
 uses
 {$IFDEF FPC}
-  Classes, SysUtils, Types, Math, Controls, Graphics, Forms, LCLType, BGRABitmap, BGRABitmapTypes;
+  Classes, SysUtils, Types, Math, Controls, Graphics, Forms, LCLType, BGRABitmap, BGRABitmapTypes,
+  uRolandMidiCheck;
 {$ELSE}
   System.Classes, System.SysUtils, System.Types, System.UITypes, System.Math, FMX.Types, FMX.Controls,
-  FMX.Graphics;
+  FMX.Graphics, uRolandMidiCheck;
 {$ENDIF}
 
 type
-  { Een regel: de instelling, wat er nu staat, hoe je het oplost (alleen getoond als Ok False is), of het
-    klopt en of een klik op de regel iets doet. }
-  TMidiCheck = record
-    Caption: string;
-    Detail: string;
-    Fix: string;
-    Ok: Boolean;
-    Clickable: Boolean;
-  end;
-  TMidiChecks = array of TMidiCheck;
+  { De regels zelf staan in uRolandMidiCheck; hier ook bekend onder dezelfde namen. }
+  TMidiCheck = uRolandMidiCheck.TMidiCheck;
+  TMidiChecks = uRolandMidiCheck.TMidiChecks;
 
   TMidiCheckClickEvent = procedure(Sender: TObject; AIndex: Integer) of object;
 
@@ -48,6 +42,7 @@ type
     FNotOkText: string;
     FBottomMargin: Integer;
     FOpenBottom: Boolean;
+    FShowClose: Boolean;
     FFixedScale: Single;
     FOnCheckClick: TMidiCheckClickEvent;
     FOnClose: TNotifyEvent;
@@ -87,6 +82,8 @@ type
 {$ENDIF}
     { Zet de regels; tekent alleen opnieuw als er iets veranderd is. }
     procedure SetChecks(const AChecks: TMidiChecks);
+    { De regels zoals ze nu getoond worden. }
+    property Checks: TMidiChecks read FChecks;
     { De breedte en de hoogte (bij ACount regels) waarvoor de control getekend is. }
     function PreferredWidth: Integer;
     function PreferredHeight(ACount: Integer): Integer;
@@ -103,6 +100,8 @@ type
     { Pixels per logische eenheid van de host (alleen Lazarus); 0 = die van het scherm. }
     property FixedScale: Single read FFixedScale write FFixedScale;
     property OnCheckClick: TMidiCheckClickEvent read FOnCheckClick write FOnCheckClick;
+    { De X rechtsboven tonen; uit voor een host waar het scherm een vaste pagina is. Standaard aan. }
+    property ShowClose: Boolean read FShowClose write FShowClose;
     { Klik op de X rechtsboven. }
     property OnClose: TNotifyEvent read FOnClose write FOnClose;
   end;
@@ -140,6 +139,7 @@ begin
   FTitle := 'MIDI SETUP';
   FOkText := 'ALL SETTINGS OK - YOU CAN CLOSE THIS SCREEN';
   FNotOkText := 'THE DEVICE CANNOT BE CONTROLLED YET';
+  FShowClose := True;
   Cursor := crHandPoint;
 {$IFNDEF FPC}
   HitTest := True;
@@ -200,13 +200,8 @@ begin
 end;
 
 function TRolandMidiView.GetAllOk: Boolean;
-var
-  i: Integer;
 begin
-  Result := Length(FChecks) > 0;
-  for i := 0 to High(FChecks) do
-    if not FChecks[i].Ok then
-      Result := False;
+  Result := MidiChecksAllOk(FChecks);
 end;
 
 procedure TRolandMidiView.Refresh_;
@@ -233,16 +228,8 @@ end;
 procedure TRolandMidiView.SetChecks(const AChecks: TMidiChecks);
 var
   i: Integer;
-  lSame: Boolean;
 begin
-  lSame := Length(AChecks) = Length(FChecks);
-  if lSame then
-    for i := 0 to High(AChecks) do
-      if (AChecks[i].Caption <> FChecks[i].Caption) or (AChecks[i].Detail <> FChecks[i].Detail)
-        or (AChecks[i].Fix <> FChecks[i].Fix) or (AChecks[i].Ok <> FChecks[i].Ok)
-        or (AChecks[i].Clickable <> FChecks[i].Clickable) then
-        lSame := False;
-  if lSame then Exit;
+  if MidiChecksEqual(FChecks, AChecks) then Exit;
   SetLength(FChecks, Length(AChecks));
   for i := 0 to High(AChecks) do
     FChecks[i] := AChecks[i];
@@ -253,7 +240,7 @@ procedure TRolandMidiView.Click_(AX, AY: Single);
 var
   i: Integer;
 begin
-  if CloseRect.Contains(PointF(AX, AY)) then
+  if FShowClose and CloseRect.Contains(PointF(AX, AY)) then
   begin
     if Assigned(FOnClose) then FOnClose(Self);
     Exit;
@@ -476,8 +463,11 @@ begin
     Ellipse_(lX, lY, 1, cInk, True);
   end;
   Label_(RectF(36, 4, lW - 40, cHeaderH - 2), FTitle, 12, True, False);
-  FillBox(CloseRect, cWarnDark, 2);
-  Label_(CloseRect, 'X', 11, True, True);
+  if FShowClose then
+  begin
+    FillBox(CloseRect, cWarnDark, 2);
+    Label_(CloseRect, 'X', 11, True, True);
+  end;
 
   for i := 0 to High(FChecks) do
   begin

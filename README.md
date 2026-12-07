@@ -19,7 +19,8 @@ Gebruikt door:
 | `uRolandSysEx.pas` | RQ1- en DT1-berichten bouwen en lezen, Roland-checksum, adressen. Geen MIDI-toegang en geen UI. |
 | `uRolandChannel.pas` | Een SysEx-kanaal naar een Roland-apparaat: MIDI-poorten openen, een wachtrij met minimale afstand tussen berichten, ontvangen DT1-berichten doorgeven. Geen UI. |
 | `uRolandMidiSetup.pas` | Het MIDI SETUP-venster voor elk Roland-apparaat (LCL, VSR-oranje): per apparaat kies je de controles (poort in/uit, uit open, in open, antwoord op SysEx, ontvangt C.C./MTC/SysEx/noten/programma) met `RolandSetupSpec`; eigen uitleg met `RolandSetupHint`; `RunRolandMidiSetup(Channel, Spec, In, Out)`. |
-| `controls\uRolandMidiView.pas` | Het MIDI-tabblad van de VSR als losse control (Lazarus en FMX): regels met vinkje of kruis, uitleg en eindmelding. Weet niets van MIDI: `SetChecks`, `OnCheckClick`, `OnClose`. |
+| `uRolandMidiCheck.pas` | De regels van zo'n MIDI-scherm (`TMidiChecks`) met `MidiChecksAllOk` en `MidiChecksEqual`. Geen UI, dus de code die de regels maakt is met gewone FPC te testen. |
+| `controls\uRolandMidiView.pas` | Het MIDI-tabblad van de VSR als losse control (Lazarus en FMX): regels met vinkje of kruis, uitleg en eindmelding. Weet niets van MIDI: `SetChecks`, `OnCheckClick`, `OnClose`; `ShowClose` uit voor een vaste pagina (MC-303). |
 | `controls\` | De besturingselementen die hergebruikt worden: knop, LED-display, fader, LED-schakelaar, glasknop, keuzebox, envelope-tekening en een schaalhulp. Zie "Besturingselementen". |
 | `uMidiMessages.pas` | Noten, controllers, bank/program, NRPN, song en transport als bytes, en NRPN teruglezen. |
 | `uSysExFile.pas` | `.syx`-bestanden splitsen, lezen en schrijven. |
