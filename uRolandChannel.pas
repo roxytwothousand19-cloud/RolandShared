@@ -97,6 +97,10 @@ type
       identiteit, ook als er nog geen SysEx gevraagd is. }
     procedure RequestIdentity;
     procedure ResetAnswer;
+    { Stuurt een compleet bericht meteen, buiten de wachtrij om: voor noten en controllers, en
+      voor wie zelf de tijd tussen berichten bewaakt (bulk dump). Zonder verbinding gebeurt er
+      niets. }
+    procedure SendNow(const AMsg: TBytes);
     property Profile: TRolandProfile read FProfile write FProfile;
     property DeviceId: Byte read FDeviceId write FDeviceId;
     property OnDt1: TRolandDt1Event read FOnDt1 write FOnDt1;
@@ -234,11 +238,11 @@ begin
     FOut := TRtMidiOutput.Create(FClientName);
     lIndex := FIn.FindPort(AInNamePart);
     if lIndex < 0 then
-      raise ERtMidiError.CreateFmt('MIDI-ingang "%s" niet gevonden', [AInNamePart]);
+      raise ERtMidiError.CreateFmt('MIDI input "%s" not found', [AInNamePart]);
     FIn.Open(lIndex, FClientName + ' in');
     lIndex := FOut.FindPort(AOutNamePart);
     if lIndex < 0 then
-      raise ERtMidiError.CreateFmt('MIDI-uitgang "%s" niet gevonden', [AOutNamePart]);
+      raise ERtMidiError.CreateFmt('MIDI output "%s" not found', [AOutNamePart]);
     FOut.Open(lIndex, FClientName + ' out');
     Result := True;
   except
@@ -338,16 +342,20 @@ begin
     end;
   end;
   if (FOut <> nil) and FQueue.TryDequeue(ANowMs, lMsg) then
-  begin
-    try
-      FOut.Send(lMsg);
-      Inc(FTxCount);
-      if Assigned(FOnMidi) then
-        FOnMidi(Self, True, lMsg);
-    except
-      on E: Exception do
-        FLastError := E.Message;
-    end;
+    SendNow(lMsg);
+end;
+
+procedure TRolandChannel.SendNow(const AMsg: TBytes);
+begin
+  if FOut = nil then Exit;
+  try
+    FOut.Send(AMsg);
+    Inc(FTxCount);
+    if Assigned(FOnMidi) then
+      FOnMidi(Self, True, AMsg);
+  except
+    on E: Exception do
+      FLastError := E.Message;
   end;
 end;
 

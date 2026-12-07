@@ -290,7 +290,7 @@ uses
 {$IFDEF RTMIDI_DYNLOAD}
 procedure RtMidiNotLoaded; cdecl;
 begin
-  raise ERtMidiError.Create(RtMidiLib + ' niet gevonden: zet hem naast de .exe');
+  raise ERtMidiError.Create(RtMidiLib + ' not found: put it next to the .exe');
 end;
 
 { Ontwikkelgemak: de exe staat in een map als lib<cpu>-<os>, binelease<cpu>-<os> of
@@ -429,7 +429,7 @@ begin
   FDev := rtmidi_out_create(RTMIDI_API_UNSPECIFIED,
     PAnsiChar(UTF8String(AClientName)));
   if FDev = nil then
-    raise ERtMidiError.Create('Kan RtMidi-uitvoer niet aanmaken');
+    raise ERtMidiError.Create('Cannot create RtMidi output');
   Check(FDev);
 end;
 
@@ -493,7 +493,7 @@ begin
   FDev := rtmidi_in_create(RTMIDI_API_UNSPECIFIED,
     PAnsiChar(UTF8String(AClientName)), 100);
   if FDev = nil then
-    raise ERtMidiError.Create('Kan RtMidi-invoer niet aanmaken');
+    raise ERtMidiError.Create('Cannot create RtMidi input');
   Check(FDev);
   // (sysex, time, sense): "time" = MTC + MIDI clock; active sensing negeren we altijd
   rtmidi_in_ignore_types(FDev, not ASysex, not ATimeCode, True);

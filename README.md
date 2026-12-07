@@ -9,6 +9,8 @@ Gebruikt door:
 
 - de VSR-880-recorder (`VSR880_fmx`)
 - de MC-303-editor (`MC303_Editor`)
+- de VM-3100Pro-editor (`VM3100Pro`)
+- de DR-202-editor (`DR202`)
 
 ## Inhoud
 
@@ -19,6 +21,11 @@ Gebruikt door:
 | `uRolandMidiSetup.pas` | Het MIDI SETUP-venster voor elk Roland-apparaat (LCL, VSR-oranje): per apparaat kies je de controles (poort in/uit, uit open, in open, antwoord op SysEx, ontvangt C.C./MTC/SysEx/noten/programma) met `RolandSetupSpec`; eigen uitleg met `RolandSetupHint`; `RunRolandMidiSetup(Channel, Spec, In, Out)`. |
 | `controlsuRolandMidiView.pas` | Het MIDI-tabblad van de VSR als losse control (Lazarus en FMX): regels met vinkje of kruis, uitleg en eindmelding. Weet niets van MIDI: `SetChecks`, `OnCheckClick`, `OnClose`. |
 | `controls\` | De besturingselementen die hergebruikt worden: knop, LED-display, fader, LED-schakelaar, glasknop, keuzebox, envelope-tekening en een schaalhulp. Zie "Besturingselementen". |
+| `uMidiMessages.pas` | Noten, controllers, bank/program, NRPN, song en transport als bytes, en NRPN teruglezen. |
+| `uSysExFile.pas` | `.syx`-bestanden splitsen, lezen en schrijven. |
+| `uRolandBulk.pas` | `TRolandBulkDump`: een bulk dump (DT1-berichten) bewaren, per byte lezen en wijzigen, op adres vergelijken. |
+| `uRolandBulkTransfer.pas` | Verloop van ontvangen (wanneer is de dump compleet) en terugsturen (met pauzes), zonder MIDI en zonder klok. |
+| `style\` | De default style voor Lazarus en FMX. Zie "Default style". |
 | `rtmidi\` | RtMidi: de Pascal-koppeling, DLL's, statische bibliotheken en het buildscript. Zie `rtmidi\README-RtMidi.md`. |
 | `tests/TestRolandSysEx.pas` | Consoleprogramma dat `uRolandSysEx` controleert met berichten uit de Roland-documentatie. |
 | `tests/TestKnobModel.pas`, `TestSegModel.pas`, `TestFaderModel.pas`, `TestEnvelope.pas` | Consoleprogramma's voor de rekenlagen van knop, display, fader en envelope. |
@@ -107,6 +114,26 @@ Channel.RequestIdentity;                      // universele Identity Request
   daarom bij `Open` de naam zonder volgnummer.
 - Het kanaal heeft RtMidi nodig: zet ook `RolandShared\rtmidi\rtmidi-dll` in het zoekpad.
 
+`SendNow(bericht)` stuurt meteen, buiten de wachtrij om (noten, controllers, bulk dump).
+
+## Default style (style\)
+
+De stijl van de VSR-recorder met een kleurenschema per apparaat. Alle maten in logische eenheden en
+dezelfde broncode voor Lazarus (met BGRABitmap) en Delphi FMX. De FMX-kant van de nieuwe units is nog
+niet in Delphi gecompileerd.
+
+| Unit | Wat het is |
+|---|---|
+| `uTheme` | De kleuren als `TColorScheme`; `ApplyColorScheme` vóór het maken van de schermen. |
+| `uGfxLcl`, `uGfxFmx`, `uDraw` | Tekenlaag: `TViewControl` en tekenhulpjes (kopie uit het VSR-programma; schaal met `ROLAND_SCALE`). |
+| `uToolButton` | Knop met tekst of pictogram. |
+| `uStyleControl`, `uStylePage` | Basisbesturing, en een pagina met panelen en teksten die de besturingen maakt (`AddButton`, `AddKnob`, ...). |
+| `uStyleKnob`, `uStyleStepper`, `uStylePad` | Draaiknop (rekent met `controls\uKnobModel`), keuze met pijlen, speelpad. |
+| `uStyleList`, `uStyleHexView`, `uStyleLcd` | Lijst (logboek), hex-weergave met adressen, tweeregelig display. |
+| `uStylePlatform` | Bestandsvensters, ja/nee-vraag, klok en plaatsen van controls. |
+
+Zoekpad: `..\RolandShared\style` en `..\RolandShared\controls`.
+
 ## Besturingselementen (controls)
 
 In `controls\` staan de besturingselementen van de MC-303-editor. Het zijn gewone units zonder
@@ -177,6 +204,8 @@ fpc -Fu.. -FE..\.build -FU..\.build TestRolandSysEx.pas
 ..\.build\TestRolandSysEx.exe
 fpc -Fu.. -Fu..\rtmidi\rtmidi-dll -FE..\.build -FU..\.build TestRolandChannel.pas
 ..\.build\TestRolandChannel.exe
+fpc -Fu.. -FE..\.build -FU..\.build TestRolandBulk.pas
+..\.build\TestRolandBulk.exe
 fpc -Fu..\controls -FE..\.build -FU..\.build TestKnobModel.pas
 fpc -Fu..\controls -FE..\.build -FU..\.build TestSegModel.pas
 fpc -Fu..\controls -FE..\.build -FU..\.build TestFaderModel.pas

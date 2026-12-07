@@ -1,10 +1,11 @@
 # Werkafspraken voor de projecten in deze map
 
 Dit bestand geldt voor alle projecten hieronder en voor `RolandShared`. Lees het aan het begin van elke sessie.
-Projecten: `MC303_V2` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), `RolandShared` (gedeelde units).
+Projecten: `MC303_V2` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), `DR202` (Lazarus met FMX-directives), `RolandShared` (gedeelde units).
 
 ## Taal
 - Opmerkingen, README's en uitleg zijn in het Nederlands. Identifiers zijn Engels/vakjargon (`BuildDT1`, `SetFromDevice`).
+- Alles wat een programma op het scherm toont (captions, knoppen, meldingen, dialogen, foutmeldingen, ook uit `RolandShared`) is in het Engels. Noemt een README een knop of scherm, gebruik dan de Engelse naam zoals in het programma.
 
 ## Gedeelde code
 - `RolandShared` is de vaste plek voor alle gedeelde code. Alles wat meer dan een programma gebruikt of kan gebruiken staat daar, ook nieuwe code. Kijk daar eerst voordat je iets nieuws schrijft.
@@ -13,6 +14,13 @@ Projecten: `MC303_V2` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), 
 - Pas een RolandShared-unit alleen aan als dat bedoeld is, en controleer dat de andere projecten er niet door breken.
 - Alles in `RolandShared` moet ook onder Delphi FireMonkey (FMX) compileren, naast Lazarus/Free Pascal (`{$MODE Delphi}` voor de gedeelde units). Het VSR-FMX-project is het voorbeeld: volg dat, dan werkt het al.
 - Eigen UI-code in `RolandShared` mag dus niet alleen van LCL of BGRABitmap afhangen.
+
+## Default style
+- "Default style" is de stijl van de VSR-recorder: dezelfde opbouw, besturingselementen en lettertype. Elke editor gebruikt de default style, tenzij de eigenaar iets anders vraagt.
+- Het kleurenschema hoort bij het apparaat: een editor gebruikt de kleuren van zijn eigen apparaat (de DR-202 editor die van de DR-202). De vorm van de default style verandert daarbij niet.
+- De default style staat in `RolandShared\style\` (voor Lazarus en FMX). Nieuwe editors gebruiken die; het kleurenschema zet je met `ApplyColorScheme` (`uTheme`).
+- De basis is een kopie uit het VSR-programma (`..\Lazarus\VSR-FMX\src`); dat programma gebruikt nog zijn eigen units en is niet aangepast.
+- De `uVsr*`-units in `controls\` zijn de oudere, alleen-Lazarus variant (VM-3100Pro). Gebruik ze niet voor nieuw werk.
 
 ## Naamgeving
 - Units: `uNaam.pas`. Types: `TNaam`.
@@ -36,8 +44,9 @@ Projecten: `MC303_V2` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), 
 
 ## Niet doen
 - Geen nieuwe afhankelijkheden zonder te vragen.
-- Niet in mappen buiten deze vier werken.
+- Niet in mappen buiten de hierboven genoemde projecten werken.
 - Geen gegenereerde bestanden met de hand aanpassen (bijv. `uVmFxData.pas`, gemaakt met `tools\genfx.pl`).
 
 ## Git
+- De repository heet hetzelfde als de projectmap: `https://codeberg.org/RamonvanderSluis/<map>.git`. Bestaande projecten met een andere naam (`MC303_V2` → `MC303_Editor`, `VSR-FMX` → `VSR880_fmx`) blijven zo.
 - Zet bij een commit naar de repos van de eigenaar geen `Co-Authored-By` van Claude en geen andere Claude-vermelding in het commitbericht of in een pull request.

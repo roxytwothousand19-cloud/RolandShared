@@ -78,15 +78,15 @@ var
   i: Integer;
 begin
   if (AAddrLen < 1) or (AAddrLen > 4) then
-    raise ERolandSysEx.CreateFmt('Adreslengte %d is niet 1..4', [AAddrLen]);
+    raise ERolandSysEx.CreateFmt('Address length %d is not 1..4', [AAddrLen]);
   if Length(AModelId) = 0 then
-    raise ERolandSysEx.Create('Model-ID is leeg');
+    raise ERolandSysEx.Create('Model ID is empty');
   Result.ModelId := nil;
   SetLength(Result.ModelId, Length(AModelId));
   for i := 0 to High(AModelId) do
   begin
     if AModelId[i] > $7F then
-      raise ERolandSysEx.CreateFmt('Model-ID: byte %d is groter dan $7F', [i]);
+      raise ERolandSysEx.CreateFmt('Model ID: byte %d is greater than $7F', [i]);
     Result.ModelId[i] := AModelId[i];
   end;
   Result.AddrLen := AAddrLen;
@@ -107,12 +107,12 @@ var
   i: Integer;
 begin
   if Length(ABytes) > 4 then
-    raise ERolandSysEx.Create('Een adres is hooguit 4 bytes');
+    raise ERolandSysEx.Create('An address is at most 4 bytes');
   Result := 0;
   for i := 0 to High(ABytes) do
   begin
     if ABytes[i] > $7F then
-      raise ERolandSysEx.CreateFmt('Adres: byte %d is groter dan $7F', [i]);
+      raise ERolandSysEx.CreateFmt('Address: byte %d is greater than $7F', [i]);
     Result := (Result shl 7) or ABytes[i];
   end;
 end;
@@ -122,7 +122,7 @@ var
   i: Integer;
 begin
   if (AAddress < 0) or (AAddress >= (1 shl (7 * ALen))) then
-    raise ERolandSysEx.CreateFmt('Adres %d past niet in %d bytes', [AAddress, ALen]);
+    raise ERolandSysEx.CreateFmt('Address %d does not fit in %d bytes', [AAddress, ALen]);
   Result := nil;
   SetLength(Result, ALen);
   for i := ALen - 1 downto 0 do
@@ -179,11 +179,11 @@ var
   lAddr: TBytes;
 begin
   if Length(AData) > ROLAND_MAX_DT1_DATA then
-    raise ERolandSysEx.CreateFmt('Een DT1 mag hooguit %d databytes hebben (nu %d)',
+    raise ERolandSysEx.CreateFmt('A DT1 may hold at most %d data bytes (now %d)',
       [ROLAND_MAX_DT1_DATA, Length(AData)]);
   for i := 0 to High(AData) do
     if AData[i] > $7F then
-      raise ERolandSysEx.CreateFmt('Data: byte %d is groter dan $7F', [i]);
+      raise ERolandSysEx.CreateFmt('Data: byte %d is greater than $7F', [i]);
   lAddr := RolandAddrBytes(AAddress, AProfile.AddrLen);
   lBody := AProfile.AddrLen + Length(AData);
   Result := nil;
