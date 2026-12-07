@@ -18,6 +18,7 @@ Gebruikt door:
 |---|---|
 | `uRolandSysEx.pas` | RQ1- en DT1-berichten bouwen en lezen, Roland-checksum, adressen. Geen MIDI-toegang en geen UI. |
 | `uRolandChannel.pas` | Een SysEx-kanaal naar een Roland-apparaat: MIDI-poorten openen, een wachtrij met minimale afstand tussen berichten, ontvangen DT1-berichten doorgeven. Geen UI. |
+| `uRolandConnection.pas` | Wat elk editorvenster rond de verbinding doet: `RolandIniName`, `RolandReadPorts` / `RolandWritePorts` (sectie `[midi]`), `RolandFindPort` (bewaarde poort terugvinden), `RolandConnect` (openen plus Identity Request) en `RolandLogMidi`. Geen UI. |
 | `uRolandMidiSetup.pas` | Het MIDI SETUP-venster voor elk Roland-apparaat (LCL, VSR-oranje): per apparaat kies je de controles (poort in/uit, uit open, in open, antwoord op SysEx, ontvangt C.C./MTC/SysEx/noten/programma) met `RolandSetupSpec`; eigen uitleg met `RolandSetupHint`; `RunRolandMidiSetup(Channel, Spec, In, Out)`. |
 | `uRolandMidiCheck.pas` | De regels van zo'n MIDI-scherm (`TMidiChecks`) met `MidiChecksAllOk` en `MidiChecksEqual`. Geen UI, dus de code die de regels maakt is met gewone FPC te testen. |
 | `controls\uRolandMidiView.pas` | Het MIDI-tabblad van de VSR als losse control (Lazarus en FMX): regels met vinkje of kruis, uitleg en eindmelding. Weet niets van MIDI: `SetChecks`, `OnCheckClick`, `OnClose`; `ShowClose` uit voor een vaste pagina (MC-303). |
@@ -32,6 +33,7 @@ Gebruikt door:
 | `tests/TestKnobModel.pas`, `TestSegModel.pas`, `TestFaderModel.pas`, `TestEnvelope.pas` | Consoleprogramma's voor de rekenlagen van knop, display, fader en envelope. |
 | `tests/KnobSheet.lpr` | Tekent knoppen, displays en faders en slaat ze op als PNG, om het uiterlijk te bekijken. |
 | `tests/TestRolandChannel.pas` | Controleert de wachtrij, en het echt verzenden en ontvangen als er een virtuele MIDI-poort is die terugstuurt (VSLoop-A, VSLoop-B of loopMIDI). |
+| `tests/TestRolandConnection.pas` | Controleert poorten terugvinden, de ini en het logboek van `uRolandConnection`. |
 
 ## uRolandSysEx
 
@@ -210,6 +212,8 @@ fpc -Fu.. -Fu..\rtmidi\rtmidi-dll -FE..\.build -FU..\.build TestRolandChannel.pa
 ..\.build\TestRolandChannel.exe
 fpc -Fu.. -FE..\.build -FU..\.build TestRolandBulk.pas
 ..\.build\TestRolandBulk.exe
+fpc -Fu.. -Fu..\rtmidi\rtmidi-dll -FE..\.build -FU..\.build TestRolandConnection.pas
+..\.build\TestRolandConnection.exe
 fpc -Fu..\controls -FE..\.build -FU..\.build TestKnobModel.pas
 fpc -Fu..\controls -FE..\.build -FU..\.build TestSegModel.pas
 fpc -Fu..\controls -FE..\.build -FU..\.build TestFaderModel.pas
