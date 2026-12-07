@@ -42,9 +42,19 @@ Projecten: `MC303_V2` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), 
 - Alleen Lazarus/Free Pascal kan vanaf de commandoregel bouwen. Delphi Community Edition niet: Delphi-projecten (VSR-FMX) bouwt de eigenaar zelf in de IDE. Probeer Delphi dus niet te compileren.
 - Draai na een wijziging de relevante tests voordat je klaar meldt.
 
+## Webpagina
+- Elke editor krijgt een pagina op de site van de eigenaar: `..\..\X10WebHosting\public_html`, gezien vanuit `RolandShared` (geen git; maak eerst een kopie van wat je aanpast).
+- Neem een bestaande pagina als voorbeeld (`dr202.html`, `vm3100pro.html`) en gebruik `style.css`. De site is in het Engels.
+- Naam van de pagina: `<apparaat>.html`, bijvoorbeeld `dr202.html`.
+- Opbouw: menu, titel met status `in development`, korte tagline, beschrijving, Download (`coming soon` zolang er geen download is), screenshots met bijschrift, voettekst met merknamen.
+- Screenshots staan in `img\` als `<apparaat>-<scherm>.png`. Zeg erbij of het demo- of voorbeelddata is, en of het met een echt apparaat is getest.
+- Voeg de pagina ook toe aan het menu van alle andere pagina's (voor `Source code`) en als kaart op `index.html`, met de merknaam in de voettekst en de beschrijving daar.
+- De eigenaar uploadt de site zelf. Maak alleen de bestanden in `public_html`; upload niets.
+- Weet je iets niet, vraag het de eigenaar punt voor punt en schrijf het antwoord hier op.
+
 ## Niet doen
 - Geen nieuwe afhankelijkheden zonder te vragen.
-- Niet in mappen buiten de hierboven genoemde projecten werken.
+- Niet in mappen buiten de hierboven genoemde projecten werken, behalve de websitemap hierboven.
 - Geen gegenereerde bestanden met de hand aanpassen (bijv. `uVmFxData.pas`, gemaakt met `tools\genfx.pl`).
 
 ## Git
