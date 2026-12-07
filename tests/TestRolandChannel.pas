@@ -94,6 +94,10 @@ begin
     q.Enqueue(B([1]));
     q.Enqueue(B([2]));
     q.Enqueue(B([3]));
+    Check('poortnaam zonder volgnummer', 'Steinberg UR22-1', RolandStripPortIndex('Steinberg UR22-1 0'));
+    Check('poortnaam zonder volgnummer erachter', 'Steinberg UR22-1', RolandStripPortIndex('Steinberg UR22-1'));
+    Check('hex voor het log', 'F0 41 0A F7', RolandHexString(B([$F0, $41, $0A, $F7])));
+    Check('hex van niets', '', RolandHexString(nil));
     Check('wachtrij: aantal', '3', IntToStr(q.Count));
     Check('t=0 eerste mag meteen', 'True 01', BoolToStr(q.TryDequeue(0, m), True) + ' ' + Hex(m));
     Check('t=10 te vroeg', 'False', BoolToStr(q.TryDequeue(10, m), True));

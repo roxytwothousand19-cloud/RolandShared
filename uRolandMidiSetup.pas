@@ -59,8 +59,6 @@ function RolandSetupSpec(const ADeviceName: string; const AKinds: array of TRola
 { Zet een eigen uitleg (en eventueel titel) bij een controle van de spec. }
 procedure RolandSetupHint(var ASpec: TRolandSetupSpec; AKind: TRolandCheckKind; const AHint: string;
   const ATitle: string = '');
-{ "Steinberg UR22-1 0" -> "Steinberg UR22-1": Windows zet een volgnummer achter de poortnaam. }
-function RolandStripPortIndex(const AName: string): string;
 
 { Toont het venster. True als alle controles goed zijn bij het sluiten. AInName en AOutName: de poortnamen
   waarmee het kanaal nu open is (of leeg); bij het sluiten de gekozen poorten. }
@@ -110,18 +108,6 @@ type
       const AInName, AOutName: string);
     destructor Destroy; override;
   end;
-
-function RolandStripPortIndex(const AName: string): string;
-var
-  lPos: Integer;
-begin
-  Result := Trim(AName);
-  lPos := Length(Result);
-  while (lPos > 0) and CharInSet(Result[lPos], ['0'..'9']) do
-    Dec(lPos);
-  if (lPos > 0) and (lPos < Length(Result)) and (Result[lPos] = ' ') then
-    Result := Trim(Copy(Result, 1, lPos));
-end;
 
 function RolandSetupSpec(const ADeviceName: string; const AKinds: array of TRolandCheckKind): TRolandSetupSpec;
 var

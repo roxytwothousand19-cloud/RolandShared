@@ -117,7 +117,37 @@ type
     property ReceiveTimeCode: Boolean read FTimeCode write FTimeCode;
   end;
 
+{ "Steinberg UR22-1 0" -> "Steinberg UR22-1": Windows zet een volgnummer achter de poortnaam, dat bij
+  een andere aansluiting kan veranderen. }
+function RolandStripPortIndex(const AName: string): string;
+{ De bytes als hex met spaties ('F0 41 10'), voor een logboek. }
+function RolandHexString(const ABytes: TBytes): string;
+
 implementation
+
+function RolandStripPortIndex(const AName: string): string;
+var
+  lPos: Integer;
+begin
+  Result := Trim(AName);
+  lPos := Length(Result);
+  while (lPos > 0) and CharInSet(Result[lPos], ['0'..'9']) do
+    Dec(lPos);
+  if (lPos > 0) and (lPos < Length(Result)) and (Result[lPos] = ' ') then
+    Result := Trim(Copy(Result, 1, lPos));
+end;
+
+function RolandHexString(const ABytes: TBytes): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 0 to High(ABytes) do
+  begin
+    if i > 0 then Result := Result + ' ';
+    Result := Result + IntToHex(ABytes[i], 2);
+  end;
+end;
 
 { TRolandSendQueue }
 

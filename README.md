@@ -19,7 +19,7 @@ Gebruikt door:
 | `uRolandSysEx.pas` | RQ1- en DT1-berichten bouwen en lezen, Roland-checksum, adressen. Geen MIDI-toegang en geen UI. |
 | `uRolandChannel.pas` | Een SysEx-kanaal naar een Roland-apparaat: MIDI-poorten openen, een wachtrij met minimale afstand tussen berichten, ontvangen DT1-berichten doorgeven. Geen UI. |
 | `uRolandMidiSetup.pas` | Het MIDI SETUP-venster voor elk Roland-apparaat (LCL, VSR-oranje): per apparaat kies je de controles (poort in/uit, uit open, in open, antwoord op SysEx, ontvangt C.C./MTC/SysEx/noten/programma) met `RolandSetupSpec`; eigen uitleg met `RolandSetupHint`; `RunRolandMidiSetup(Channel, Spec, In, Out)`. |
-| `controlsuRolandMidiView.pas` | Het MIDI-tabblad van de VSR als losse control (Lazarus en FMX): regels met vinkje of kruis, uitleg en eindmelding. Weet niets van MIDI: `SetChecks`, `OnCheckClick`, `OnClose`. |
+| `controls\uRolandMidiView.pas` | Het MIDI-tabblad van de VSR als losse control (Lazarus en FMX): regels met vinkje of kruis, uitleg en eindmelding. Weet niets van MIDI: `SetChecks`, `OnCheckClick`, `OnClose`. |
 | `controls\` | De besturingselementen die hergebruikt worden: knop, LED-display, fader, LED-schakelaar, glasknop, keuzebox, envelope-tekening en een schaalhulp. Zie "Besturingselementen". |
 | `uMidiMessages.pas` | Noten, controllers, bank/program, NRPN, song en transport als bytes, en NRPN teruglezen. |
 | `uSysExFile.pas` | `.syx`-bestanden splitsen, lezen en schrijven. |
@@ -115,6 +115,9 @@ Channel.RequestIdentity;                      // universele Identity Request
 - Het kanaal heeft RtMidi nodig: zet ook `RolandShared\rtmidi\rtmidi-dll` in het zoekpad.
 
 `SendNow(bericht)` stuurt meteen, buiten de wachtrij om (noten, controllers, bulk dump).
+
+Voor poortnamen en logboeken: `RolandStripPortIndex(naam)` haalt het volgnummer van Windows weg en
+`RolandHexString(bytes)` geeft de bytes als hex.
 
 ## Default style (style\)
 
