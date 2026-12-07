@@ -11,11 +11,11 @@ Doelplatformen: **Windows x86_64, Linux x86_64, macOS (arm64 + x86_64), Raspberr
 
 ## Waar dit staat
 
-Deze map (`rtmidi\`) hoort bij de gedeelde repo RolandSysShared en wordt door de VSR-880 en de
+Deze map (`rtmidi\`) hoort bij de gedeelde repo RolandShared en wordt door de VSR-880 en de
 MC-303-editor gebruikt. De paden in dit document (`rtmidi-dll\...`, `rtmidi-lib\...`) zijn relatief
 aan deze map, dus bijvoorbeeld `shared\rtmidi\rtmidi-dll\RtMidi.pas`. Een project zet
-`..\shared\rtmidi\rtmidi-dll` (of `..\..\shared\...`) in zijn unit-zoekpad en
-`..\shared\rtmidi\rtmidi-lib\$(TargetCPU)-$(TargetOS)` in zijn bibliotheekpad. De GitHub-workflow
+`..\RolandShared\rtmidi\rtmidi-dll` (of `..\..\RolandShared\...`) in zijn unit-zoekpad en
+`..\RolandShared\rtmidi\rtmidi-lib\$(TargetCPU)-$(TargetOS)` in zijn bibliotheekpad. De GitHub-workflow
 staat in de root van de repo (`.github\workflows\rtmidi-libs.yml`).
 
 Niet in git, wel nodig voor de statische Win64-build: `rtmidi-lib\x86_64-win64\runtime\`

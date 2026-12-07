@@ -1,4 +1,4 @@
-# RolandSysShared
+# RolandShared
 
 Gedeelde Pascal-units voor programma's die met Roland-apparaten praten via MIDI SysEx, en de
 besturingselementen (knoppen, faders, displays) die ze daarbij gebruiken. Bedoeld voor Delphi
@@ -104,16 +104,16 @@ Channel.RequestIdentity;                      // universele Identity Request
 - `OnMidi` meldt elk verstuurd en ontvangen bericht, voor een monitor of logboek.
 - Windows zet een volgnummer achter de poortnamen (`Steinberg UR22-1 0`) dat kan veranderen. Geef
   daarom bij `Open` de naam zonder volgnummer.
-- Het kanaal heeft RtMidi nodig: zet ook `shared\rtmidi\rtmidi-dll` in het zoekpad.
+- Het kanaal heeft RtMidi nodig: zet ook `RolandShared\rtmidi\rtmidi-dll` in het zoekpad.
 
 ## Besturingselementen (controls)
 
 In `controls\` staan de besturingselementen van de MC-303-editor. Het zijn gewone units zonder
 componentregistratie: maak ze in code (`TKnob.Create(Self)`, `Parent` zetten) en zet de map in het
 zoekpad. Ze zijn gemaakt voor Lazarus (LCL) en tekenen met
-[BGRABitmap](https://github.com/bgrabitmap/bgrabitmap), dat naast `shared` moet staan zoals in de
+[BGRABitmap](https://github.com/bgrabitmap/bgrabitmap), dat naast `RolandShared` moet staan zoals in de
 README van de MC-303-editor (`..\..\lazarus-packages\bgrabitmap\bgrabitmap` vanaf een projectmap naast
-`shared`). De rekenlagen (`...Model`) hebben geen tekenwerk en geen LCL nodig en zijn dus ook los te
+`RolandShared`). De rekenlagen (`...Model`) hebben geen tekenwerk en geen LCL nodig en zijn dus ook los te
 testen en te gebruiken in FMX.
 
 | Unit | Wat het is |
@@ -153,9 +153,9 @@ Besturingen in het uiterlijk van de VSR-recorder (donkerblauw, Consolas, blauw a
 
 ## Gebruik in een project
 
-Voeg de map toe aan het zoekpad. Staat `shared` naast je project, dan is dat `..\shared`, en een map
-dieper (bijvoorbeeld `Lazarus\VSR-FMX`) `..\..\shared`. Voor de besturingselementen komt daar `controls`
-bij (`..\shared\controls`) en BGRABitmap.
+Voeg de map toe aan het zoekpad. Staat `RolandShared` naast je project, dan is dat `..\RolandShared`, en een map
+dieper (bijvoorbeeld `Lazarus\VSR-FMX`) `..\..\RolandShared`. Voor de besturingselementen komt daar `controls`
+bij (`..\RolandShared\controls`) en BGRABitmap.
 
 De units van de SysEx-code compileren onder Delphi en onder Free Pascal (`{$MODE Delphi}`). De
 besturingselementen zijn voor Lazarus.
