@@ -37,6 +37,7 @@ const
   alTop = TAlignLayout.Top;
   alBottom = TAlignLayout.Bottom;
   alLeft = TAlignLayout.Left;
+  alRight = TAlignLayout.Right;
   alClient = TAlignLayout.Client;
 
 implementation
