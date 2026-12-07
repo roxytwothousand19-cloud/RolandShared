@@ -47,6 +47,8 @@ type
     FOkText: string;
     FNotOkText: string;
     FBottomMargin: Integer;
+    FOpenBottom: Boolean;
+    FFixedScale: Single;
     FOnCheckClick: TMidiCheckClickEvent;
     FOnClose: TNotifyEvent;
 {$IFDEF FPC}
@@ -67,6 +69,7 @@ type
     procedure Line_(AX1, AY1, AX2, AY2: Single; AColor: Cardinal; AThickness: Single);
     procedure Ellipse_(ACx, ACy, ARadius: Single; AColor: Cardinal; AFill: Boolean);
     procedure Label_(const ARect: TRectF; const AText: string; ASize: Single; ABold, ACentered: Boolean);
+    function TextW(const AText: string; ASize: Single): Single;
     procedure Lines(const AText: string; ALeft, ATop, ARight, APitch, ASize: Single; AMaxLines: Integer);
     procedure PaintAll;
   protected
@@ -95,6 +98,10 @@ type
     property NotOkText: string read FNotOkText write FNotOkText;
     { Ruimte (logische eenheden) die onderaan vrij blijft, bijvoorbeeld voor tabbladen van de host. }
     property BottomMargin: Integer read FBottomMargin write SetBottomMargin;
+    { Geen onderrand, voor een host die de control in een eigen omrand paneel zet. }
+    property OpenBottom: Boolean read FOpenBottom write FOpenBottom;
+    { Pixels per logische eenheid van de host (alleen Lazarus); 0 = die van het scherm. }
+    property FixedScale: Single read FFixedScale write FFixedScale;
     property OnCheckClick: TMidiCheckClickEvent read FOnCheckClick write FOnCheckClick;
     { Klik op de X rechtsboven. }
     property OnClose: TNotifyEvent read FOnClose write FOnClose;
@@ -113,7 +120,6 @@ const
   cHeaderH = 28;
   cCheckH = 62;
   cFootH = 32;
-  cCharW = 0.48;      // breedte van een Consolas-teken als deel van de lettergrootte in pixels
 
 {$IFDEF MSWINDOWS}
   cFontName = 'Consolas';
@@ -156,6 +162,7 @@ end;
 function TRolandMidiView.UiScale: Single;
 begin
 {$IFDEF FPC}
+  if FFixedScale > 0 then Exit(FFixedScale);
   if Screen.PixelsPerInch > 96 then Result := Screen.PixelsPerInch / 96 else Result := 1;
 {$ELSE}
   Result := 1;      // FireMonkey rekent zelf al in logische eenheden
@@ -397,15 +404,30 @@ begin
 end;
 {$ENDIF}
 
+{ De breedte van een tekst in logische eenheden. }
+function TRolandMidiView.TextW(const AText: string; ASize: Single): Single;
+begin
+{$IFDEF FPC}
+  FBmp.FontName := cFontName;
+  FBmp.FontHeight := -Round(ASize * 96 / 72 * UiScale);
+  FBmp.FontStyle := [];
+  Result := FBmp.TextSize(AText).cx / UiScale;
+{$ELSE}
+  Canvas.Font.Family := cFontName;
+  Canvas.Font.Size := ASize;
+  Canvas.Font.Style := [];
+  Result := Canvas.TextWidth(AText);
+{$ENDIF}
+end;
+
 { Meer regels onder elkaar: splitst op '|' en breekt een te lange regel op een spatie af. }
 procedure TRolandMidiView.Lines(const AText: string; ALeft, ATop, ARight, APitch, ASize: Single;
   AMaxLines: Integer);
 var
   lRest, lPart, lLine: string;
-  lPos, lMax, lCount: Integer;
+  lPos, lCount: Integer;
   lY: Single;
 begin
-  lMax := Max(8, Trunc((ARight - ALeft) / (ASize * 96 / 72 * cCharW)));
   lRest := AText;
   lY := ATop;
   lCount := 0;
@@ -417,11 +439,10 @@ begin
     Delete(lRest, 1, lPos);
     repeat
       lPos := Length(lPart);
-      if lPos > lMax then
+      // te breed: terug tot de vorige spatie tot het past
+      while (lPos > 1) and (TextW(Copy(lPart, 1, lPos), ASize) > ARight - ALeft) do
       begin
-        lPos := lMax;
-        while (lPos > 1) and (lPart[lPos + 1] <> ' ') do Dec(lPos);
-        if lPos <= 1 then lPos := lMax;
+        repeat Dec(lPos) until (lPos <= 1) or (lPart[lPos + 1] = ' ');
       end;
       lLine := Copy(lPart, 1, lPos);
       lPart := TrimLeft(Copy(lPart, lPos + 1, MaxInt));
@@ -441,7 +462,10 @@ begin
   lW := LogicalWidth;
   lH := LogicalHeight;
   FillBox(RectF(0, 0, lW, lH), cWarn, 4);
-  StrokeBox(RectF(0.75, 0.75, lW - 0.75, lH - 0.75), cInk, 1.5, 4);
+  if FOpenBottom then
+    StrokeBox(RectF(0.75, 0.75, lW - 0.75, lH + 8), cInk, 1.5, 4)
+  else
+    StrokeBox(RectF(0.75, 0.75, lW - 0.75, lH - 0.75), cInk, 1.5, 4);
   // het MIDI-symbool: een DIN-connector met vijf stipjes
   Ellipse_(20, cHeaderH / 2, 9, cInk, False);
   for i := 0 to 4 do
@@ -460,7 +484,8 @@ begin
     lRect := CheckRect(i);
     StrokeBox(lRect, cInk, 1, 3);
     Label_(RectF(lRect.Left + 10, lRect.Top + 4, lRect.Right - 44, lRect.Top + 22), FChecks[i].Caption, 12, True, False);
-    Lines(FChecks[i].Detail, lRect.Left + 10, lRect.Top + 20, lRect.Right - 44, 13, 10, 1);
+    // een regel die klopt heeft geen uitleg: dan is er plaats voor twee detailregels
+    Lines(FChecks[i].Detail, lRect.Left + 10, lRect.Top + 20, lRect.Right - 44, 13, 10, 1 + Ord(FChecks[i].Ok));
     if not FChecks[i].Ok then
       Lines(FChecks[i].Fix, lRect.Left + 10, lRect.Top + 34, lRect.Right - 8, 12, 9, 2);
     // vinkje of kruisje in een vierkantje rechts
