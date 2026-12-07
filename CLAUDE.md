@@ -31,7 +31,7 @@ Projecten: `MC303_V2` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), 
 
 ## Bouwen en testen
 - Lazarus-projecten: `lazbuild <Project>.lpi`. Tests: `fpc` vanuit `tests\` met uitvoer naar `..\.build`.
-- VSR-FMX: msbuild via de VSCode-taak "Delphi: Build Win64 Debug".
+- Alleen Lazarus/Free Pascal kan vanaf de commandoregel bouwen. Delphi Community Edition niet: Delphi-projecten (VSR-FMX) bouwt de eigenaar zelf in de IDE. Probeer Delphi dus niet te compileren.
 - Draai na een wijziging de relevante tests voordat je klaar meldt.
 
 ## Niet doen

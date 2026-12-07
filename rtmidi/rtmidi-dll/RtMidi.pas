@@ -305,7 +305,7 @@ const
 {$ENDIF}
   { Waar de DLL's staan, gerekend vanaf elke map boven de exe: in het project zelf, of in de
     gedeelde repo RolandShared (map "RolandShared" naast de projecten). }
-  cSubDirs: array[0..1] of string = ('rtmidi-dll\', 'shared\rtmidi\rtmidi-dll\');
+  cSubDirs: array[0..1] of string = ('rtmidi-dll\', 'RolandShared\rtmidi\rtmidi-dll\');
 var
   lExe, lPath: string;
   lUp, lIndex, lDir: Integer;

@@ -1,14 +1,16 @@
 unit uRolandMidiSetup;
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}
+  {$MODE Delphi}
+{$ENDIF}
 
-{ Het MIDI SETUP-venster voor elk Roland-apparaat: een rij per controle, met een vinkje of een kruis en
-  een uitleg wat je moet instellen als het niet lukt. Welke controles er komen kies je per apparaat; de
-  rest (poorten openen, testen, wat er binnenkomt bijhouden) doet dit venster.
+{ Het MIDI SETUP-venster voor elk Roland-apparaat, voor Lazarus en Delphi FireMonkey. Het toont de
+  gedeelde TRolandMidiView; welke controles er komen kies je per apparaat, de rest (poorten openen,
+  testen, wat er binnenkomt bijhouden) doet dit venster.
 
     Spec := RolandSetupSpec('VM-3100Pro', [rcPortIn, rcPortOut, rcOutOpen, rcInOpen, rcAnswer]);
     RolandSetupHint(Spec, rcAnswer, 'Check SYSTEM > MIDI: Device ID and Model ID.');   // eigen uitleg
-    Spec.Probe := @RequestSomething;                // optioneel: wat de test naar het apparaat stuurt
+    Spec.Probe := RequestSomething;                 // optioneel: wat de test naar het apparaat stuurt
     if RunRolandMidiSetup(Channel, Spec, lIn, lOut) then ...   // lIn/lOut: de gekozen poortnamen
 
   De controles
@@ -19,13 +21,20 @@ unit uRolandMidiSetup;
     rcRxCc, rcRxMtc, rcRxSysEx, rcRxNote, rcRxProgram
                           er is zo'n bericht ontvangen (om te zien of het apparaat het stuurt)
 
+  Een uitleg heeft ruimte voor twee regels; '|' is een regeleinde.
+
   De host moet Channel.Poll blijven aanroepen (een timer) zolang het venster open is, zoals altijd. Het
   venster zet zichzelf in Channel.OnMidi en zet de vorige afhandeling terug bij het sluiten. }
 
 interface
 
 uses
-  Classes, SysUtils, Controls, Graphics, Forms, ExtCtrls, LCLType, uRolandChannel;
+{$IFDEF FPC}
+  Classes, SysUtils,
+{$ELSE}
+  System.Classes, System.SysUtils,
+{$ENDIF}
+  uRolandChannel;
 
 type
   TRolandCheckKind = (rcPortIn, rcPortOut, rcOutOpen, rcInOpen, rcAnswer,
@@ -45,6 +54,7 @@ type
     NotReadyText: string;        // onderaan als iets nog niet goed is
   end;
 
+{ Een spec met deze controles en de standaardteksten voor een apparaat met deze naam. }
 function RolandSetupSpec(const ADeviceName: string; const AKinds: array of TRolandCheckKind): TRolandSetupSpec;
 { Zet een eigen uitleg (en eventueel titel) bij een controle van de spec. }
 procedure RolandSetupHint(var ASpec: TRolandSetupSpec; AKind: TRolandCheckKind; const AHint: string;
@@ -60,67 +70,41 @@ function RunRolandMidiSetup(AChannel: TRolandChannel; const ASpec: TRolandSetupS
 implementation
 
 uses
-  Math, uVsrTheme;
-
-const
-  clSetupBack = TColor($1E96F5);     // het oranje van het venster in de recorder
-  clSetupEdge = TColor($0A2A5A);
-  clSetupInk = TColor($101010);
-  clSetupBad = TColor($1818D8);
-  cRowH = 78;
-  cRowGap = 6;
-  cMargin = 8;
-  cHead = 34;
-  cFoot = 34;
-  cWidth = 380;
+{$IFDEF FPC}
+  Controls, Forms, ExtCtrls, LCLType,
+{$ELSE}
+  System.UITypes, FMX.Types, FMX.Controls, FMX.Forms,
+{$ENDIF}
+  uRolandMidiView;
 
 type
-  TCheckState = (csUnknown, csOk, csFail);
-
-  TSetupRow = class(TCustomControl)
-  private
-    FTitle, FStatus, FHint: string;
-    FState: TCheckState;
-    FHover: Boolean;
-    FOnRowClick: TNotifyEvent;
-  protected
-    procedure Paint; override;
-    procedure Click; override;
-    procedure MouseEnter; override;
-    procedure MouseLeave; override;
-  public
-    constructor Create(AOwner: TComponent); override;
-    procedure SetInfo(const ATitle, AStatus, AHint: string; AState: TCheckState);
-    property OnRowClick: TNotifyEvent read FOnRowClick write FOnRowClick;
-  end;
-
   TSetupForm = class(TForm)
   private
     FChannel: TRolandChannel;
     FSpec: TRolandSetupSpec;
-    FRows: array of TSetupRow;
+    FView: TRolandMidiView;
     FTimer: TTimer;
     FPrev: TRolandMidiEvent;
     FIns, FOuts: TStringList;
     FInIdx, FOutIdx: Integer;
-    FAllOk: Boolean;
     FSeenCc, FSeenMtc, FSeenSysEx, FSeenNote, FSeenProgram: Boolean;
-    FFootText: string;
-    FFootOk: Boolean;
     procedure Midi(Sender: TObject; AOutgoing: Boolean; const ABytes: TBytes);
     procedure Tick(Sender: TObject);
-    procedure RowClick(Sender: TObject);
+    procedure CheckClick(Sender: TObject; AIndex: Integer);
+    procedure CloseClick(Sender: TObject);
     procedure OpenPorts;
     procedure RunTest;
-    procedure Evaluate(AIndex: Integer);
-    procedure Refresh;
+    function Evaluate(const AC: TRolandCheck): TMidiCheck;
+    procedure Update_;
     function DefaultTitle(const AC: TRolandCheck): string;
     function DefaultHint(const AC: TRolandCheck): string;
     function PortName(AIns: Boolean): string;
   protected
-    procedure Paint; override;
-    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+{$IFDEF FPC}
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+{$ELSE}
+    procedure KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState); override;
+{$ENDIF}
   public
     constructor CreateSetup(AOwner: TComponent; AChannel: TRolandChannel; const ASpec: TRolandSetupSpec;
       const AInName, AOutName: string);
@@ -133,7 +117,7 @@ var
 begin
   Result := Trim(AName);
   lPos := Length(Result);
-  while (lPos > 0) and (Result[lPos] in ['0'..'9']) do
+  while (lPos > 0) and CharInSet(Result[lPos], ['0'..'9']) do
     Dec(lPos);
   if (lPos > 0) and (lPos < Length(Result)) and (Result[lPos] = ' ') then
     Result := Trim(Copy(Result, 1, lPos));
@@ -152,7 +136,7 @@ begin
     Result.Checks[i].Hint := '';
   end;
   Result.Probe := nil;
-  Result.ReadyText := 'THE ' + UpperCase(ADeviceName) + ' CAN BE CONTROLLED';
+  Result.ReadyText := 'ALL SETTINGS OK - YOU CAN CLOSE THIS SCREEN';
   Result.NotReadyText := 'THE ' + UpperCase(ADeviceName) + ' CANNOT BE CONTROLLED YET';
 end;
 
@@ -169,123 +153,34 @@ begin
     end;
 end;
 
-{ TSetupRow }
-
-constructor TSetupRow.Create(AOwner: TComponent);
-begin
-  inherited Create(AOwner);
-  ControlStyle := ControlStyle + [csOpaque];
-  DoubleBuffered := True;
-  Cursor := crHandPoint;
-end;
-
-procedure TSetupRow.SetInfo(const ATitle, AStatus, AHint: string; AState: TCheckState);
-begin
-  if (ATitle = FTitle) and (AStatus = FStatus) and (AHint = FHint) and (AState = FState) then Exit;
-  FTitle := ATitle; FStatus := AStatus; FHint := AHint; FState := AState;
-  Invalidate;
-end;
-
-procedure TSetupRow.MouseEnter;
-begin
-  inherited MouseEnter;
-  FHover := True;
-  Invalidate;
-end;
-
-procedure TSetupRow.MouseLeave;
-begin
-  inherited MouseLeave;
-  FHover := False;
-  Invalidate;
-end;
-
-procedure TSetupRow.Click;
-begin
-  inherited Click;
-  if Assigned(FOnRowClick) then FOnRowClick(Self);
-end;
-
-procedure TSetupRow.Paint;
-var
-  lR, lBox, lText: TRect;
-  lSt: TTextStyle;
-  lCx, lCy: Integer;
-begin
-  lR := ClientRect;
-  Canvas.Brush.Color := clSetupBack;
-  if FHover then Canvas.Brush.Color := TColor($40AAF8);
-  Canvas.Pen.Color := clSetupInk;
-  Canvas.Pen.Width := 2;
-  Canvas.Rectangle(lR.Left + 1, lR.Top + 1, lR.Right - 1, lR.Bottom - 1);
-  // het vakje met het vinkje of kruis
-  lBox := Rect(lR.Right - 42, lR.Top + 6, lR.Right - 8, lR.Top + 38);
-  Canvas.Brush.Color := clSetupBack;
-  Canvas.Pen.Width := 2;
-  Canvas.Rectangle(lBox);
-  lCx := (lBox.Left + lBox.Right) div 2;
-  lCy := (lBox.Top + lBox.Bottom) div 2;
-  Canvas.Pen.Width := 4;
-  case FState of
-    csOk:
-      begin
-        Canvas.Pen.Color := clSetupInk;
-        Canvas.MoveTo(lCx - 12, lCy);
-        Canvas.LineTo(lCx - 4, lCy + 9);
-        Canvas.LineTo(lCx + 13, lCy - 11);
-      end;
-    csFail:
-      begin
-        Canvas.Pen.Color := clSetupBad;
-        Canvas.MoveTo(lCx - 11, lCy - 11);
-        Canvas.LineTo(lCx + 12, lCy + 12);
-        Canvas.MoveTo(lCx + 12, lCy - 11);
-        Canvas.LineTo(lCx - 11, lCy + 12);
-      end;
-  end;
-  // de tekst
-  Canvas.Brush.Style := bsClear;
-  Canvas.Font.Name := VSR_FONT;
-  Canvas.Font.Color := clSetupInk;
-  Canvas.Font.Quality := fqAntialiased;
-  Canvas.Font.Height := -15;
-  Canvas.Font.Style := [fsBold];
-  lSt := Canvas.TextStyle;
-  lSt.Wordbreak := False;
-  lSt.SingleLine := True;
-  lSt.Clipping := True;
-  lSt.EndEllipsis := True;
-  lText := Rect(lR.Left + 8, lR.Top + 4, lBox.Left - 6, lR.Top + 22);
-  Canvas.TextRect(lText, lText.Left, lText.Top, FTitle, lSt);
-  Canvas.Font.Height := -12;
-  Canvas.Font.Style := [];
-  lText := Rect(lR.Left + 8, lR.Top + 23, lBox.Left - 6, lR.Top + 38);
-  Canvas.TextRect(lText, lText.Left, lText.Top, FStatus, lSt);
-  Canvas.Font.Height := -11;
-  lSt.SingleLine := False;
-  lSt.Wordbreak := True;
-  lSt.EndEllipsis := False;
-  lText := Rect(lR.Left + 8, lR.Top + 40, lR.Right - 8, lR.Bottom - 3);
-  Canvas.TextRect(lText, lText.Left, lText.Top, FHint, lSt);
-end;
-
 { TSetupForm }
 
 constructor TSetupForm.CreateSetup(AOwner: TComponent; AChannel: TRolandChannel; const ASpec: TRolandSetupSpec;
   const AInName, AOutName: string);
-var
-  i: Integer;
 begin
   inherited CreateNew(AOwner);
   FChannel := AChannel;
   FSpec := ASpec;
+  FView := TRolandMidiView.Create(Self);
+  FView.Parent := Self;
+  FView.NotOkText := FSpec.NotReadyText;
+  FView.OkText := FSpec.ReadyText;
+  FView.OnCheckClick := CheckClick;
+  FView.OnClose := CloseClick;
+{$IFDEF FPC}
   BorderStyle := bsNone;
   Position := poScreenCenter;
   KeyPreview := True;
-  DoubleBuffered := True;
-  Color := clSetupBack;
-  ClientWidth := cWidth;
-  ClientHeight := cHead + Length(FSpec.Checks) * (cRowH + cRowGap) + cFoot + cMargin;
+  ClientWidth := FView.PreferredWidth;
+  ClientHeight := FView.PreferredHeight(Length(FSpec.Checks));
+  FView.SetBounds(0, 0, ClientWidth, ClientHeight);
+{$ELSE}
+  BorderStyle := TFmxFormBorderStyle.None;
+  Position := TFormPosition.ScreenCenter;
+  ClientWidth := FView.PreferredWidth;
+  ClientHeight := FView.PreferredHeight(Length(FSpec.Checks));
+  FView.SetBounds(0, 0, FView.PreferredWidth, FView.PreferredHeight(Length(FSpec.Checks)));
+{$ENDIF}
   FIns := TStringList.Create;
   FOuts := TStringList.Create;
   FChannel.ListPorts(FIns, FOuts);
@@ -293,25 +188,16 @@ begin
   FOutIdx := FOuts.IndexOf(AOutName);
   if FInIdx < 0 then FInIdx := 0;
   if FOutIdx < 0 then FOutIdx := 0;
-  SetLength(FRows, Length(FSpec.Checks));
-  for i := 0 to High(FRows) do
-  begin
-    FRows[i] := TSetupRow.Create(Self);
-    FRows[i].Parent := Self;
-    FRows[i].SetBounds(cMargin, cHead + i * (cRowH + cRowGap), cWidth - 2 * cMargin, cRowH);
-    FRows[i].Tag := i;
-    FRows[i].OnRowClick := @RowClick;
-  end;
   FPrev := FChannel.OnMidi;
-  FChannel.OnMidi := @Midi;
+  FChannel.OnMidi := Midi;
   FTimer := TTimer.Create(Self);
   FTimer.Interval := 200;
-  FTimer.OnTimer := @Tick;
+  FTimer.OnTimer := Tick;
   if not FChannel.Connected then
     OpenPorts
   else
     RunTest;
-  Refresh;
+  Update_;
 end;
 
 destructor TSetupForm.Destroy;
@@ -323,15 +209,12 @@ begin
 end;
 
 procedure TSetupForm.Midi(Sender: TObject; AOutgoing: Boolean; const ABytes: TBytes);
-var
-  lSt: Byte;
 begin
   if Assigned(FPrev) then FPrev(Sender, AOutgoing, ABytes);
   if AOutgoing or (Length(ABytes) = 0) then Exit;
-  lSt := ABytes[0];
-  case lSt of
+  case ABytes[0] of
     $B0..$BF: FSeenCc := True;
-    $90..$9F, $80..$8F: FSeenNote := True;
+    $80..$9F: FSeenNote := True;
     $C0..$CF: FSeenProgram := True;
     $F1: FSeenMtc := True;
     $F0:
@@ -368,15 +251,12 @@ begin
   if not FChannel.Connected then Exit;
   FChannel.ResetAnswer;
   FChannel.RequestIdentity;
-  if Assigned(FSpec.Probe) then FSpec.Probe();
+  if Assigned(FSpec.Probe) then FSpec.Probe;
 end;
 
-procedure TSetupForm.RowClick(Sender: TObject);
-var
-  lKind: TRolandCheckKind;
+procedure TSetupForm.CheckClick(Sender: TObject; AIndex: Integer);
 begin
-  lKind := FSpec.Checks[TSetupRow(Sender).Tag].Kind;
-  case lKind of
+  case FSpec.Checks[AIndex].Kind of
     rcPortIn:
       begin
         if FIns.Count > 0 then FInIdx := (FInIdx + 1) mod FIns.Count;
@@ -395,7 +275,12 @@ begin
     rcRxNote: FSeenNote := False;
     rcRxProgram: FSeenProgram := False;
   end;
-  Refresh;
+  Update_;
+end;
+
+procedure TSetupForm.CloseClick(Sender: TObject);
+begin
+  ModalResult := mrClose;
 end;
 
 function TSetupForm.DefaultTitle(const AC: TRolandCheck): string;
@@ -419,155 +304,91 @@ function TSetupForm.DefaultHint(const AC: TRolandCheck): string;
 begin
   if AC.Hint <> '' then Exit(AC.Hint);
   case AC.Kind of
-    rcPortIn, rcPortOut: Result := 'Click here to try another port.';
-    rcOutOpen: Result := 'Not confirmed yet: the ' + FSpec.DeviceName + ' has not answered. Click here to test.';
-    rcInOpen: Result := 'Nothing was received. Is the ' + FSpec.DeviceName + ' on and the cable connected? Try another port.';
-    rcAnswer: Result := 'No answer from the ' + FSpec.DeviceName + '. Check the cable and the Device ID and Model ID.';
+    rcPortIn, rcPortOut: Result := 'Click here to choose another port.';
+    rcOutOpen: Result := 'Not confirmed yet: the ' + FSpec.DeviceName + ' has not answered.|Click here to test.';
+    rcInOpen: Result := 'Nothing was received. Is the ' + FSpec.DeviceName + ' on and|the cable connected?';
+    rcAnswer: Result := 'No answer from the ' + FSpec.DeviceName + '.|Check the cable, Device ID and Model ID.';
   else
-    Result := 'Not received yet. Make a change on the ' + FSpec.DeviceName + ', then click here to read it.';
+    Result := 'Make a change on the ' + FSpec.DeviceName + ',|then click here to read it.';
   end;
 end;
 
-procedure TSetupForm.Evaluate(AIndex: Integer);
-var
-  lC: TRolandCheck;
-  lState: TCheckState;
-  lStatus, lHint: string;
+function TSetupForm.Evaluate(const AC: TRolandCheck): TMidiCheck;
 
-  procedure Seen(AFlag: Boolean);
+  procedure Seen(AFlag: Boolean; var ACheck: TMidiCheck);
   begin
-    if AFlag then
-    begin
-      lState := csOk; lStatus := 'received'; lHint := '';
-    end
-    else
-    begin
-      lState := csFail; lStatus := 'not read yet - click here to read it'; lHint := DefaultHint(lC);
-    end;
+    ACheck.Ok := AFlag;
+    if AFlag then ACheck.Detail := 'received' else ACheck.Detail := 'not read yet - click here to read it';
   end;
 
 begin
-  lC := FSpec.Checks[AIndex];
-  lState := csFail;
-  lStatus := '';
-  lHint := DefaultHint(lC);
-  case lC.Kind of
+  Result.Caption := DefaultTitle(AC);
+  Result.Detail := 'Click here to test';
+  Result.Fix := DefaultHint(AC);
+  Result.Ok := False;
+  Result.Clickable := True;
+  case AC.Kind of
     rcPortIn, rcPortOut:
       begin
-        lStatus := PortName(lC.Kind = rcPortIn);
-        if lStatus = '' then lStatus := '(no MIDI port found)';
-        if FChannel.Connected then
-        begin
-          lState := csOk;
-          lHint := '';
-        end
-        else if FChannel.LastError <> '' then
-          lHint := FChannel.LastError;
+        Result.Detail := PortName(AC.Kind = rcPortIn);
+        if Result.Detail = '' then Result.Detail := '(no MIDI port found)';
+        Result.Ok := FChannel.Connected;
+        if (not Result.Ok) and (FChannel.LastError <> '') then Result.Fix := FChannel.LastError;
       end;
     rcOutOpen:
       begin
-        lStatus := 'Click here to test';
-        if FChannel.Connected and FChannel.Answered then
-        begin
-          lState := csOk; lStatus := 'open, the ' + FSpec.DeviceName + ' answered'; lHint := '';
-        end;
+        Result.Ok := FChannel.Connected and FChannel.Answered;
+        if Result.Ok then Result.Detail := 'open, the ' + FSpec.DeviceName + ' answered';
       end;
     rcInOpen:
       begin
-        lStatus := 'Click here to test';
-        if FChannel.Connected and (FChannel.RxCount > 0) then
-        begin
-          lState := csOk; lStatus := 'open, ' + IntToStr(FChannel.RxCount) + ' messages received'; lHint := '';
-        end;
+        Result.Ok := FChannel.Connected and (FChannel.RxCount > 0);
+        if Result.Ok then Result.Detail := 'open, ' + IntToStr(FChannel.RxCount) + ' messages received';
       end;
     rcAnswer:
       begin
-        lStatus := 'Click here to test';
-        if FChannel.Connected and FChannel.Answered then
-        begin
-          lState := csOk; lHint := '';
-          if Length(FChannel.IdentityReply) > 0 then lStatus := 'identity reply received'
-          else lStatus := 'data received';
-        end;
+        Result.Ok := FChannel.Connected and FChannel.Answered;
+        if Result.Ok then
+          if Length(FChannel.IdentityReply) > 0 then Result.Detail := 'identity reply received'
+          else Result.Detail := 'data received';
       end;
-    rcRxCc: Seen(FSeenCc);
-    rcRxMtc: Seen(FSeenMtc);
-    rcRxSysEx: Seen(FSeenSysEx);
-    rcRxNote: Seen(FSeenNote);
-    rcRxProgram: Seen(FSeenProgram);
+    rcRxCc: Seen(FSeenCc, Result);
+    rcRxMtc: Seen(FSeenMtc, Result);
+    rcRxSysEx: Seen(FSeenSysEx, Result);
+    rcRxNote: Seen(FSeenNote, Result);
+    rcRxProgram: Seen(FSeenProgram, Result);
   end;
-  FRows[AIndex].SetInfo(DefaultTitle(lC), lStatus, lHint, lState);
-  if lState <> csOk then FAllOk := False;
 end;
 
-procedure TSetupForm.Refresh;
+procedure TSetupForm.Update_;
 var
   i: Integer;
-  lText: string;
+  lChecks: TMidiChecks;
 begin
-  FAllOk := True;
-  for i := 0 to High(FRows) do
-    Evaluate(i);
-  if FAllOk then lText := FSpec.ReadyText else lText := FSpec.NotReadyText;
-  if (lText <> FFootText) or (FAllOk <> FFootOk) then
-  begin
-    FFootText := lText;
-    FFootOk := FAllOk;
-    Invalidate;
-  end;
+  SetLength(lChecks, Length(FSpec.Checks));
+  for i := 0 to High(lChecks) do
+    lChecks[i] := Evaluate(FSpec.Checks[i]);
+  FView.SetChecks(lChecks);
 end;
 
 procedure TSetupForm.Tick(Sender: TObject);
 begin
-  Refresh;
+  Update_;
 end;
 
-procedure TSetupForm.Paint;
-var
-  lSt: TTextStyle;
-  lR: TRect;
-begin
-  Canvas.Brush.Color := clSetupBack;
-  Canvas.Pen.Color := clSetupInk;
-  Canvas.Pen.Width := 3;
-  Canvas.Rectangle(0, 0, Width, Height);
-  Canvas.Brush.Style := bsClear;
-  Canvas.Font.Name := VSR_FONT;
-  Canvas.Font.Quality := fqAntialiased;
-  Canvas.Font.Color := clSetupInk;
-  Canvas.Font.Height := -17;
-  Canvas.Font.Style := [fsBold];
-  lSt := Canvas.TextStyle;
-  lSt.Layout := tlCenter;
-  lSt.SingleLine := True;
-  lR := Rect(12, 4, Width - 50, cHead - 2);
-  Canvas.TextRect(lR, lR.Left, lR.Top, 'MIDI SETUP', lSt);
-  // het sluitvakje
-  Canvas.Brush.Color := clSetupBack;
-  Canvas.Pen.Width := 2;
-  Canvas.Rectangle(Width - 38, 6, Width - 10, cHead - 6);
-  Canvas.Brush.Style := bsClear;
-  lSt.Alignment := taCenter;
-  lR := Rect(Width - 38, 6, Width - 10, cHead - 6);
-  Canvas.TextRect(lR, lR.Left, lR.Top, 'X', lSt);
-  // onderaan
-  Canvas.Font.Height := -14;
-  lR := Rect(8, Height - cFoot - 2, Width - 8, Height - 6);
-  Canvas.TextRect(lR, lR.Left, lR.Top, FFootText, lSt);
-end;
-
-procedure TSetupForm.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
-begin
-  inherited MouseDown(Button, Shift, X, Y);
-  if (X >= Width - 38) and (X <= Width - 10) and (Y >= 6) and (Y <= cHead - 6) then
-    ModalResult := mrClose;
-end;
-
+{$IFDEF FPC}
 procedure TSetupForm.KeyDown(var Key: Word; Shift: TShiftState);
 begin
   inherited KeyDown(Key, Shift);
   if Key = VK_ESCAPE then ModalResult := mrClose;
 end;
+{$ELSE}
+procedure TSetupForm.KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
+begin
+  inherited KeyDown(Key, KeyChar, Shift);
+  if Key = vkEscape then ModalResult := mrClose;
+end;
+{$ENDIF}
 
 function RunRolandMidiSetup(AChannel: TRolandChannel; const ASpec: TRolandSetupSpec;
   var AInName, AOutName: string): Boolean;
@@ -577,7 +398,7 @@ begin
   lForm := TSetupForm.CreateSetup(Application, AChannel, ASpec, AInName, AOutName);
   try
     lForm.ShowModal;
-    Result := lForm.FAllOk;
+    Result := lForm.FView.AllOk;
     AInName := lForm.PortName(True);
     AOutName := lForm.PortName(False);
   finally

@@ -17,6 +17,7 @@ Gebruikt door:
 | `uRolandSysEx.pas` | RQ1- en DT1-berichten bouwen en lezen, Roland-checksum, adressen. Geen MIDI-toegang en geen UI. |
 | `uRolandChannel.pas` | Een SysEx-kanaal naar een Roland-apparaat: MIDI-poorten openen, een wachtrij met minimale afstand tussen berichten, ontvangen DT1-berichten doorgeven. Geen UI. |
 | `uRolandMidiSetup.pas` | Het MIDI SETUP-venster voor elk Roland-apparaat (LCL, VSR-oranje): per apparaat kies je de controles (poort in/uit, uit open, in open, antwoord op SysEx, ontvangt C.C./MTC/SysEx/noten/programma) met `RolandSetupSpec`; eigen uitleg met `RolandSetupHint`; `RunRolandMidiSetup(Channel, Spec, In, Out)`. |
+| `controlsuRolandMidiView.pas` | Het MIDI-tabblad van de VSR als losse control (Lazarus en FMX): regels met vinkje of kruis, uitleg en eindmelding. Weet niets van MIDI: `SetChecks`, `OnCheckClick`, `OnClose`. |
 | `controls\` | De besturingselementen die hergebruikt worden: knop, LED-display, fader, LED-schakelaar, glasknop, keuzebox, envelope-tekening en een schaalhulp. Zie "Besturingselementen". |
 | `rtmidi\` | RtMidi: de Pascal-koppeling, DLL's, statische bibliotheken en het buildscript. Zie `rtmidi\README-RtMidi.md`. |
 | `tests/TestRolandSysEx.pas` | Consoleprogramma dat `uRolandSysEx` controleert met berichten uit de Roland-documentatie. |
@@ -159,6 +160,12 @@ bij (`..\RolandShared\controls`) en BGRABitmap.
 
 De units van de SysEx-code compileren onder Delphi en onder Free Pascal (`{$MODE Delphi}`). De
 besturingselementen zijn voor Lazarus.
+
+## Compileren
+
+Ik compileer alleen met Lazarus / Free Pascal (`lazbuild`, `fpc`). Delphi Community Edition heeft geen
+commandoregel-compiler die ik kan aanroepen, dus Delphi-projecten (zoals VSR-FMX) bouw ik in de Delphi-IDE.
+Of de units ook onder Delphi/FMX compileren, controleer ik daar met de hand.
 
 ## Tests
 

@@ -24,7 +24,7 @@ const
   clVsrAccent     = TColor($FFA88F);
   clVsrHot        = TColor($5500FF);
   clVsrGold       = TColor($00CCFF);
-  clVsrOrange     = TColor($1E96F5);       // geselecteerde knoppen (tab, aan-stand), zoals in de recorder
+  clVsrOrange     = TColor($0098FF);       // geselecteerde knoppen: het oranje (clWarn, #FF9800) van de recorder
   clVsrTextDim    = TColor($BEA09A);
   clVsrInk        = TColor($111111);       // knopvlak, fader-baan, waardevakken
   clVsrInk2       = TColor($201B1B);       // een stap lichter, voor een uitgeschakelde knop
