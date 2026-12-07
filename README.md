@@ -128,7 +128,7 @@ niet in Delphi gecompileerd.
 | Unit | Wat het is |
 |---|---|
 | `uTheme` | De kleuren als `TColorScheme`; `ApplyColorScheme` vóór het maken van de schermen. |
-| `uGfxLcl`, `uGfxFmx`, `uDraw` | Tekenlaag: `TViewControl` en tekenhulpjes (kopie uit het VSR-programma; schaal met `ROLAND_SCALE`). |
+| `uGfxLcl`, `uGfxFmx`, `uDraw` | Tekenlaag: `TViewControl` en tekenhulpjes (ook van de VSR-recorder; schaal met de omgevingsvariabele `ROLAND_SCALE`). |
 | `uToolButton` | Knop met tekst of pictogram. |
 | `uStyleControl`, `uStylePage` | Basisbesturing, en een pagina met panelen en teksten die de besturingen maakt (`AddButton`, `AddKnob`, ...). |
 | `uStyleKnob`, `uStyleStepper`, `uStylePad` | Draaiknop (rekent met `controls\uKnobModel`), keuze met pijlen, speelpad. |

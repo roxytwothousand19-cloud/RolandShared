@@ -19,7 +19,7 @@ Projecten: `MC303_V2` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), 
 - "Default style" is de stijl van de VSR-recorder: dezelfde opbouw, besturingselementen en lettertype. Elke editor gebruikt de default style, tenzij de eigenaar iets anders vraagt.
 - Het kleurenschema hoort bij het apparaat: een editor gebruikt de kleuren van zijn eigen apparaat (de DR-202 editor die van de DR-202). De vorm van de default style verandert daarbij niet.
 - De default style staat in `RolandShared\style\` (voor Lazarus en FMX). Nieuwe editors gebruiken die; het kleurenschema zet je met `ApplyColorScheme` (`uTheme`).
-- De basis is een kopie uit het VSR-programma (`..\Lazarus\VSR-FMX\src`); dat programma gebruikt nog zijn eigen units en is niet aangepast.
+- Ook het VSR-programma (`..\Lazarus\VSR-FMX`) gebruikt deze units; zijn eigen kleuren en maten (tijdlijn, tracks) staan daar in `src\uRecorderTheme.pas`. Een wijziging in `style\` raakt dus ook de recorder.
 - De `uVsr*`-units in `controls\` zijn de oudere, alleen-Lazarus variant (VM-3100Pro). Gebruik ze niet voor nieuw werk.
 
 ## Naamgeving

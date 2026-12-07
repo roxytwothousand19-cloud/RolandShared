@@ -2,7 +2,7 @@ unit uVsrTheme;
 
 {$mode objfpc}{$H+}
 
-{ Uiterlijk van de VSR-recorder (VSR-FMX, uTheme) voor de LCL-besturingen die zijn uiterlijk volgen:
+{ Uiterlijk van de VSR-recorder (RolandShared\style\uTheme) voor de LCL-besturingen die zijn uiterlijk volgen:
   het donkere blauwgrijs van het voorpaneel van de VSR-880, paneelblauw voor strips en headers, een
   lichter blauw als accent, en Consolas. De kleuren zijn dezelfde als die van de recorder, hier als TColor
   (BGR) omdat de LCL dat gebruikt. Geen afhankelijkheden. }
