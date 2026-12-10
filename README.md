@@ -11,6 +11,7 @@ Gebruikt door:
 - de MC-303-editor (`MC303_Editor`)
 - de VM-3100Pro-editor (`VM3100Pro`)
 - de DR-202-editor (`DR202`)
+- de VS-840EX-afstandsbediening (`VS840`)
 
 ## Inhoud
 
@@ -24,11 +25,16 @@ Gebruikt door:
 | `controls\uRolandMidiView.pas` | Het MIDI-tabblad van de VSR als losse control (Lazarus en FMX): regels met vinkje of kruis, uitleg en eindmelding. Weet niets van MIDI: `SetChecks`, `OnCheckClick`, `OnClose`; `ShowClose` uit voor een vaste pagina (MC-303). |
 | `controls\` | De besturingselementen die hergebruikt worden: knop, LED-display, fader, LED-schakelaar, glasknop, keuzebox, envelope-tekening en een schaalhulp. Zie "Besturingselementen". |
 | `uMidiMessages.pas` | Noten, controllers, bank/program, NRPN, song en transport als bytes, en NRPN teruglezen. |
+| `uRolandScan.pas` | `TRolandScanner`: zoekt laag voor laag welke adressen een apparaat zonder adresdocumentatie beantwoordt (RQ1 sturen, DT1 terug). Geen MIDI en geen klok. |
+| `uRolandGuess.pas` | Raadt het Model-ID uit een ontvangen RQ1- of DT1-bericht. Geen MIDI en geen UI. |
+| `uMidiMmc.pas` | MIDI Machine Control (MMC): transport, locate, locators en Track Record Ready bouwen en lezen. Geen MIDI-toegang en geen UI. |
 | `uSysExFile.pas` | `.syx`-bestanden splitsen, lezen en schrijven. |
 | `uRolandBulk.pas` | `TRolandBulkDump`: een bulk dump (DT1-berichten) bewaren, per byte lezen en wijzigen, op adres vergelijken. |
 | `uRolandBulkTransfer.pas` | Verloop van ontvangen (wanneer is de dump compleet) en terugsturen (met pauzes), zonder MIDI en zonder klok. |
 | `style\` | De default style voor Lazarus en FMX. Zie "Default style". |
 | `rtmidi\` | RtMidi: de Pascal-koppeling, DLL's, statische bibliotheken en het buildscript. Zie `rtmidi\README-RtMidi.md`. |
+| `tests/TestRolandScan.pas` | Controleert de scanner met een nagebootst apparaat en het raden van het Model-ID. |
+| `tests/TestMidiMmc.pas` | Controleert `uMidiMmc` met de berichten uit de MMC-beschrijving van de VS-840EX. |
 | `tests/TestRolandSysEx.pas` | Consoleprogramma dat `uRolandSysEx` controleert met berichten uit de Roland-documentatie. |
 | `tests/TestKnobModel.pas`, `TestSegModel.pas`, `TestFaderModel.pas`, `TestEnvelope.pas` | Consoleprogramma's voor de rekenlagen van knop, display, fader en envelope. |
 | `tests/KnobSheet.lpr` | Tekent knoppen, displays en faders en slaat ze op als PNG, om het uiterlijk te bekijken. |
@@ -121,6 +127,42 @@ Channel.RequestIdentity;                      // universele Identity Request
 
 Voor poortnamen en logboeken: `RolandStripPortIndex(naam)` haalt het volgnummer van Windows weg en
 `RolandHexString(bytes)` geeft de bytes als hex.
+
+## Audio (audio\)
+
+Units voor Roland VS-audio: RDAC-bestanden van een VS-recorder ontcijferen en als WAV schrijven. Alles
+zonder UI, in `{$MODE Delphi}` en bedoeld om ook onder Delphi (FMX) te compileren (daar nog niet
+gecontroleerd). Gebruikt door `rdac2wav`. De decoder is een Pascal-bewerking van de C-code van Randy
+Gordon (<https://github.com/randygordon/rdac>, LGPL).
+
+| Unit | Wat het doet |
+|---|---|
+| `uRdacTypes` | Modi (MTP, VSR, MT1, MT2, M16, M24, CDR), modellen en wat per modus vastligt (bloklengte, bitdiepte, kanalen). |
+| `uRdacBits` | Tekenuitbreiding, opschuiven met afrondingsbit, interpolatie en begrenzen. |
+| `uRdacPatternTypes`, `uRdacPatternData` | De patroontabellen als gegevens. `uRdacPatternData` is gegenereerd (`rdac2wav\tools\genpatterns.pl`): niet met de hand aanpassen. |
+| `uRdacCompressed` | Een blok MTP, MT1 of MT2 decoderen naar 16 samples (`RdacDecodeCompressed`). |
+| `uRdacPcm` | Een blok M16, M24 of CDR decoderen. |
+| `uRdacDecoder` | `TRdacDecoder`: onthoudt het vorige sample en kiest per modus de blokdecoder. |
+| `uRdacLayout` | Blokken per cluster en opvulbytes (MT2, M24), aantal blokken in een bestand. |
+| `uByteSwap` | Omgewisselde bytepaartjes (bestand uit een schijfkopie) rechtzetten. |
+| `uWavWriter` | WAV-header bouwen en samples inpakken (16 of 24 bit). |
+| `uVsSongInfo` | Het SONG-bestand lezen: model, songnaam, samplefrequentie en modus. |
+| `uRdacAnalyze` | De modus raden uit de bytes (gladheid van het ontcijferde geluid). |
+| `uRdacDetect` | Alles automatisch bepalen: SONG-bestand, extensie, analyse, standaardwaarden. |
+| `uRdacConvert` | Een RDAC-bestand omzetten naar WAV, met voortgang en annuleren. |
+
+Zoekpad: `..\RolandShared\audio`.
+
+Tests (vanuit `tests`): `TestRdacDecode.pas` vergelijkt de decoder met `uRdacReference.pas`, een letterlijke
+Pascal-vertaling van de C-code die `rdac2wav\tools\genreference.pl` genereert; `TestRdacConvert.pas`
+test indeling, WAV, SONG, detectie en het omzetten van hele bestanden.
+
+```
+fpc -Fu..\audio -FE..\.build -FU..\.build TestRdacDecode.pas
+..\.build\TestRdacDecode.exe
+fpc -Fu..\audio -FE..\.build -FU..\.build TestRdacConvert.pas
+..\.build\TestRdacConvert.exe
+```
 
 ## Default style (style\)
 
