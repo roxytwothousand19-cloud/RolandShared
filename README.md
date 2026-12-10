@@ -164,6 +164,20 @@ fpc -Fu..\audio -FE..\.build -FU..\.build TestRdacConvert.pas
 ..\.build\TestRdacConvert.exe
 ```
 
+## Ondersteuning en startscherm (support\)
+
+Startscherm en hartknop voor programma's die gratis zijn maar waar je vrijwillig voor kunt betalen. Er is
+geen code of sleutel: de gebruiker maakt zelf een bedrag over via de betaalpagina (PayPal.Me) en het
+programma werkt altijd volledig.
+
+| Unit | Inhoud |
+|---|---|
+| `uSupport` | Zonder UI: `SUPPORT_PAYPAL_URL` en `SplashSuppressed` (`-nosplash`, `-snap`). Delphi-compatibel. |
+| `uSupportUi` | Lazarus, in de default style: `ShowSupportSplash(titel, ondertitel)` (kort scherm met knop naar PayPal, sluit na 4 s of bij een klik) en `OpenSupportPage`. |
+| `uOpenUrl` | Opent een link in de browser (kopie uit VSR-FMX). |
+
+De hartknop is een `TToolButton` met `Icon := tiHeart`, `IconColor := clHot`, die `OpenSupportPage` aanroept.
+
 ## Default style (style\)
 
 De stijl van de VSR-recorder met een kleurenschema per apparaat. Alle maten in logische eenheden en
