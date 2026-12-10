@@ -178,6 +178,7 @@ niet in Delphi gecompileerd.
 | `uStyleControl`, `uStylePage` | Basisbesturing, en een pagina met panelen en teksten die de besturingen maakt (`AddButton`, `AddKnob`, ...). |
 | `uStyleKnob`, `uStyleStepper`, `uStylePad` | Draaiknop (rekent met `controls\uKnobModel`), keuze met pijlen, speelpad. |
 | `uStyleList`, `uStyleHexView`, `uStyleLcd` | Lijst (logboek), hex-weergave met adressen, tweeregelig display. |
+| `uStyleProgress` | Voortgangsbalk (`Value` 0 tot 1). |
 | `uStylePlatform` | Bestandsvensters, ja/nee-vraag, klok en plaatsen van controls. |
 
 Zoekpad: `..\RolandShared\style` en `..\RolandShared\controls`.
