@@ -150,18 +150,24 @@ Gordon (<https://github.com/randygordon/rdac>, LGPL).
 | `uRdacAnalyze` | De modus raden uit de bytes (gladheid van het ontcijferde geluid). |
 | `uRdacDetect` | Alles automatisch bepalen: SONG-bestand, extensie, analyse, standaardwaarden. |
 | `uRdacConvert` | Een RDAC-bestand omzetten naar WAV, met voortgang en annuleren. |
+| `uRdacBlockReader` | Een RDAC-bestand blok voor blok lezen vanaf een gekozen blok (met opvulling en omgewisselde bytes). |
+| `uVsEventList` | De EVENTLST lezen (VS-1680, VS-1880): welke stukken van welke opname op welke V-track en tijd staan. |
+| `uVsVTrackExport` | Een V-track als WAV schrijven zoals hij in de song klinkt (stilte, stukken uit de opnames). |
 
 Zoekpad: `..\RolandShared\audio`.
 
 Tests (vanuit `tests`): `TestRdacDecode.pas` vergelijkt de decoder met `uRdacReference.pas`, een letterlijke
 Pascal-vertaling van de C-code die `rdac2wav\tools\genreference.pl` genereert; `TestRdacConvert.pas`
-test indeling, WAV, SONG, detectie en het omzetten van hele bestanden.
+test indeling, WAV, SONG, detectie en het omzetten van hele bestanden; `TestVsEventList.pas` test EVENTLST,
+`uRdacBlockReader` (tegen het omzetten van hele bestanden) en de V-track export.
 
 ```
 fpc -Fu..\audio -FE..\.build -FU..\.build TestRdacDecode.pas
 ..\.build\TestRdacDecode.exe
 fpc -Fu..\audio -FE..\.build -FU..\.build TestRdacConvert.pas
 ..\.build\TestRdacConvert.exe
+fpc -Fu..\audio -FE..\.build -FU..\.build TestVsEventList.pas
+..\.build\TestVsEventList.exe
 ```
 
 ## Ondersteuning en startscherm (support\)
