@@ -1,7 +1,7 @@
 # Werkafspraken voor de projecten in deze map
 
 Dit bestand geldt voor alle projecten hieronder en voor `RolandShared`. Lees het aan het begin van elke sessie.
-Projecten: `MC303_V2` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), `DR202` (Lazarus met FMX-directives), `RolandShared` (gedeelde units).
+Projecten: `MC303_Editor` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), `DR202` (Lazarus met FMX-directives), `RolandShared` (gedeelde units).
 
 ## Taal
 - Opmerkingen, README's en uitleg zijn in het Nederlands. Identifiers zijn Engels/vakjargon (`BuildDT1`, `SetFromDevice`).
@@ -58,5 +58,5 @@ Projecten: `MC303_V2` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), 
 - Geen gegenereerde bestanden met de hand aanpassen (bijv. `uVmFxData.pas`, gemaakt met `tools\genfx.pl`).
 
 ## Git
-- De repository heet hetzelfde als de projectmap: `https://codeberg.org/RamonvanderSluis/<map>.git`. Bestaande projecten met een andere naam (`MC303_V2` → `MC303_Editor`, `VSR-FMX` → `VSR880_fmx`) blijven zo.
+- De repository heet hetzelfde als de projectmap: `https://codeberg.org/RamonvanderSluis/<map>.git`. Bestaande projecten met een andere naam (`VSR-FMX` → `VSR880_fmx`) blijven zo.
 - Zet bij een commit naar de repos van de eigenaar geen `Co-Authored-By` van Claude en geen andere Claude-vermelding in het commitbericht of in een pull request.
