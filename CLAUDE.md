@@ -58,5 +58,5 @@ Projecten: `MC303_Editor` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FM
 - Geen gegenereerde bestanden met de hand aanpassen (bijv. `uVmFxData.pas`, gemaakt met `tools\genfx.pl`).
 
 ## Git
-- De repository heet hetzelfde als de projectmap. `RolandShared`, `VSR880_fmx` en `PascaLoopyLoop` staan sinds december 2026 op GitHub: `https://github.com/roxytwothousand19-cloud/<map>.git` (`VSR880_fmx` heet daar `VSR880_FMX`). De andere projecten staan nog op Codeberg: `https://codeberg.org/RamonvanderSluis/<map>.git`. Kijk bij twijfel naar `git remote -v`.
+- De repository heet hetzelfde als de projectmap en staat sinds december 2026 op GitHub (eerder Codeberg): `https://github.com/roxytwothousand19-cloud/<map>.git`. Uitzondering: `VSR880_fmx` heet daar `VSR880_FMX`.
 - Zet bij een commit naar de repos van de eigenaar geen `Co-Authored-By` van Claude en geen andere Claude-vermelding in het commitbericht of in een pull request.
