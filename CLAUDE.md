@@ -58,5 +58,5 @@ Projecten: `MC303_Editor` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FM
 - Geen gegenereerde bestanden met de hand aanpassen (bijv. `uVmFxData.pas`, gemaakt met `tools\genfx.pl`).
 
 ## Git
-- De repository heet hetzelfde als de projectmap: `https://codeberg.org/RamonvanderSluis/<map>.git`. Bestaande projecten met een andere naam (`VSR-FMX` → `VSR880_fmx`) blijven zo.
+- De repositories staan op GitHub (sinds december 2026, eerder Codeberg) en heten hetzelfde als de projectmap: `https://github.com/roxytwothousand19-cloud/<map>.git`. Uitzondering: `VSR880_fmx` heet op GitHub `VSR880_FMX`.
 - Zet bij een commit naar de repos van de eigenaar geen `Co-Authored-By` van Claude en geen andere Claude-vermelding in het commitbericht of in een pull request.
