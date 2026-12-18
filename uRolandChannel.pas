@@ -74,6 +74,7 @@ type
     FLastError: string;
     FTxCount: Integer;
     FRxCount: Integer;
+    FAnswerCount: Integer;
     FTimeCode: Boolean;
     procedure HandleIncoming(const AMsg: TBytes);
     function GetPending: Integer;
@@ -112,6 +113,9 @@ type
     property Pending: Integer read GetPending;
     property TxCount: Integer read FTxCount;
     property RxCount: Integer read FRxCount;
+    { Telt elk antwoord van het apparaat (Identity Reply of DT1), ook na ResetAnswer: wie bijhoudt
+      wanneer het apparaat voor het laatst antwoordde vergelijkt deze teller. }
+    property AnswerCount: Integer read FAnswerCount;
     property LastError: string read FLastError;
     { Ook MIDI Time Code (quarter frames) doorlaten; vooraf aan Open instellen. Standaard uit. }
     property ReceiveTimeCode: Boolean read FTimeCode write FTimeCode;
@@ -346,11 +350,13 @@ begin
      (AMsg[4] = $02) and (AMsg[5] = ROLAND_MANUFACTURER_ID) then
   begin
     FAnswered := True;
+    Inc(FAnswerCount);
     FIdentityReply := Copy(AMsg);
     Exit;
   end;
   if not ParseDT1(FProfile, AMsg, lDevice, lAddress, lData) then Exit;
   FAnswered := True;
+  Inc(FAnswerCount);
   if Assigned(FOnDt1) then
     FOnDt1(Self, lAddress, lData);
 end;
