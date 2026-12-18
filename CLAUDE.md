@@ -1,7 +1,7 @@
 # Werkafspraken voor de projecten in deze map
 
 Dit bestand geldt voor alle projecten hieronder en voor `RolandShared`. Lees het aan het begin van elke sessie.
-Projecten: `MC303_Editor` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), `DR202` (Lazarus met FMX-directives), `Venom` (Lazarus met FMX-directives; M-Audio, geen Roland), `RolandShared` (gedeelde units).
+Projecten: `MC303_Editor` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FMX), `DR202` (Lazarus met FMX-directives), `Venom` (Lazarus met FMX-directives; M-Audio, geen Roland), `JDXi` (Lazarus met FMX-directives), `RolandShared` (gedeelde units).
 
 ## Taal
 - Opmerkingen, README's en uitleg zijn in het Nederlands. Identifiers zijn Engels/vakjargon (`BuildDT1`, `SetFromDevice`).
@@ -18,7 +18,7 @@ Projecten: `MC303_Editor` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FM
 ## Default style
 - "Default style" is de stijl van de VSR-recorder: dezelfde opbouw, besturingselementen en lettertype. Elke editor gebruikt de default style, tenzij de eigenaar iets anders vraagt.
 - Het kleurenschema hoort bij het apparaat: een editor gebruikt de kleuren van zijn eigen apparaat (de DR-202 editor die van de DR-202). De vorm van de default style verandert daarbij niet.
-- Uitzondering: de Venom-editor gebruikt het VSR-880-schema (`VsrColorScheme`), op verzoek van de eigenaar.
+- Uitzondering: de Venom-editor en de JD-Xi-editor gebruiken het VSR-880-schema (`VsrColorScheme`), op verzoek van de eigenaar.
 - De default style staat in `RolandShared\style\` (voor Lazarus en FMX). Nieuwe editors gebruiken die; het kleurenschema zet je met `ApplyColorScheme` (`uTheme`).
 - Ook het VSR-programma (`..\Lazarus\VSR-FMX`) gebruikt deze units; zijn eigen kleuren en maten (tijdlijn, tracks) staan daar in `src\uRecorderTheme.pas`. Een wijziging in `style\` raakt dus ook de recorder.
 - De `uVsr*`-units in `controls\` zijn de oudere, alleen-Lazarus variant (VM-3100Pro). Gebruik ze niet voor nieuw werk.
