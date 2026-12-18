@@ -76,7 +76,7 @@ end;
 
 function TFakeWatch.AnswerCount: Integer;
 begin
-  Result := Answers;
+  Result := Answers + inherited AnswerCount;
 end;
 
 function TFakeWatch.SendIdentity: Boolean;
@@ -163,7 +163,7 @@ begin
     lChecks := RolandWatchChecks(lW, 2700, 'JD-Xi', '');
     Check(MidiChecksAllOk(lChecks), 'alle vier regels goed');
     CheckStr('poortregel', 'JD-Xi', lChecks[0].Detail);
-    CheckStr('antwoordregel', 'JD-Xi answers (Identity)', lChecks[3].Caption);
+    CheckStr('antwoordregel', 'JD-Xi answers', lChecks[3].Caption);
 
     lW.Tick(4000, True);
     CheckStr('met antwoord trager vragen', '2', IntToStr(lW.Sent));
@@ -189,6 +189,11 @@ begin
     CheckStr('na JD-Xi komt UR22 (rondom)', 'UR22', lW.OutName);
     Check(not lW.TxFailed, 'nieuwe poort: vergeten wat mislukte');
     Check(not lW.IdOk(30000), 'nieuwe poort: nog geen antwoord');
+
+    // een antwoord dat het kanaal niet herkent (geen Roland)
+    lW.NoteAnswer;
+    lW.Tick(30100, False);
+    Check(lW.IdOk(30100), 'NoteAnswer telt als antwoord');
 
     lW.Outs.Clear;
     Check(not lW.CyclePort(31000), 'geen poorten: niets gekozen');

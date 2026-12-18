@@ -56,14 +56,16 @@ type
     FRxSeenAt: Int64;              // laatste keer dat er iets binnenkwam; -1 = niets
     FAnswerAt: Int64;              // laatste antwoord van het apparaat; -1 = geen
     FTestUntil: Int64;             // einde van de test; 0 = geen test
+    FNoted: Integer;               // antwoorden gemeld met NoteAnswer
     FOnOpen: TRolandOpenEvent;
+    FOnAsk: TNotifyEvent;
     procedure Baseline;
   protected
     { De poorten zijn open. }
     function IsOpen: Boolean; virtual;
     { Telt elk binnengekomen bericht. }
     function RxCount: Integer; virtual;
-    { Telt elk antwoord van het apparaat (Identity Reply of DT1). }
+    { Telt elk antwoord van het apparaat (Identity Reply of DT1 van het kanaal, en NoteAnswer). }
     function AnswerCount: Integer; virtual;
     { Stuurt meteen een Identity Request; False als dat niet lukte. }
     function SendIdentity: Boolean; virtual;
@@ -71,8 +73,8 @@ type
     procedure ListPorts(AIns, AOuts: TStrings); virtual;
     { Opent de poorten: OnOpen, of anders RolandConnect. }
     function OpenPorts(const AInName, AOutName: string): Boolean; virtual;
-    { De regelmatige vraag "wie luistert?" uit Tick: standaard SendIdentity. Een editor kan er meer
-      bij vragen (de VSR ook de mixerinstellingen). }
+    { De regelmatige vraag "wie luistert?" uit Tick: standaard SendIdentity en OnAsk. Een editor kan
+      er meer bij vragen (de VSR ook de mixerinstellingen). }
     procedure Ask; virtual;
   public
     constructor Create(AChannel: TRolandChannel);
@@ -96,6 +98,9 @@ type
     { Elke tick, na Channel.Poll. AWatch = de verbinding wordt nu bekeken (MIDI-paneel open of net
       opgestart): alleen dan vragen we elke paar seconden of het apparaat er nog is. }
     procedure Tick(ANow: Int64; AWatch: Boolean);
+    { Meldt een antwoord dat het kanaal zelf niet herkent (bijvoorbeeld van een apparaat dat geen
+      Roland is). Telt als antwoord bij de volgende Tick. }
+    procedure NoteAnswer;
 
     { Er loopt een test (de regels tonen dan "Testing..."). }
     function Testing: Boolean;
@@ -112,6 +117,9 @@ type
     property OutName: string read FOutName;
     property Channel: TRolandChannel read FChannel;
     property OnOpen: TRolandOpenEvent read FOnOpen write FOnOpen;
+    { Bij elke vraag en elke test, na de Identity Request: vraag er iets bij dat het apparaat zeker
+      beantwoordt (bijvoorbeeld een RQ1), voor apparaten die geen Identity Request kennen. }
+    property OnAsk: TNotifyEvent read FOnAsk write FOnAsk;
   end;
 
 { Vult AResult met de poorten (zonder volgnummer) die zowel als ingang als als uitgang bestaan, in
@@ -203,10 +211,14 @@ end;
 
 function TRolandWatch.AnswerCount: Integer;
 begin
+  Result := FNoted;
   if FChannel <> nil then
-    Result := FChannel.AnswerCount
-  else
-    Result := 0;
+    Inc(Result, FChannel.AnswerCount);
+end;
+
+procedure TRolandWatch.NoteAnswer;
+begin
+  Inc(FNoted);
 end;
 
 function TRolandWatch.SendIdentity: Boolean;
@@ -246,6 +258,8 @@ end;
 procedure TRolandWatch.Ask;
 begin
   SendIdentity;
+  if Assigned(FOnAsk) then
+    FOnAsk(Self);
 end;
 
 procedure TRolandWatch.Baseline;
@@ -327,6 +341,8 @@ begin
   Baseline;
   FTestUntil := ANow + ROLAND_TEST_MS;
   FTxFailed := not SendIdentity;
+  if Assigned(FOnAsk) then
+    FOnAsk(Self);
   FLastAsk := ANow;
 end;
 
@@ -438,7 +454,7 @@ begin
   else
     Result[2].Fix := Format('This port is not open. Click the port line|to try another one, or connect the %s.', [ADevice]);
 
-  Result[3].Caption := Format('%s answers (Identity)', [ADevice]);
+  Result[3].Caption := Format('%s answers', [ADevice]);
   Result[3].Ok := AWatch.IdOk(ANow);
   if AIdFix <> '' then
     Result[3].Fix := AIdFix

@@ -6,7 +6,9 @@ unit uRolandMidiSetup;
 
 { Het MIDI SETUP-venster voor elk Roland-apparaat, voor Lazarus en Delphi FireMonkey. Het toont de
   gedeelde TRolandMidiView; welke controles er komen kies je per apparaat, de rest (poorten openen,
-  testen, wat er binnenkomt bijhouden) doet dit venster.
+  testen, wat er binnenkomt bijhouden) doet dit venster. De verbinding (poort wisselen, TX, RX, het
+  antwoord in de laatste 8 s, regelmatig "wie luistert?" en de test) bewaakt het met TRolandWatch
+  (uRolandWatch), net als het MIDI-tabblad van de VSR-recorder.
 
     Spec := RolandSetupSpec('VM-3100Pro', [rcPortIn, rcPortOut, rcOutOpen, rcInOpen, rcAnswer]);
     RolandSetupHint(Spec, rcAnswer, 'Check SYSTEM > MIDI: Device ID and Model ID.');   // eigen uitleg
@@ -14,7 +16,8 @@ unit uRolandMidiSetup;
     if RunRolandMidiSetup(Channel, Spec, lIn, lOut) then ...   // lIn/lOut: de gekozen poortnamen
 
   De controles
-    rcPortIn, rcPortOut   de MIDI-poort; klik op de regel voor de volgende poort
+    rcPortIn, rcPortOut   de MIDI-poort; klik op de regel voor de volgende poort (ingang en uitgang
+                          met dezelfde naam, zie RolandPortPairs)
     rcOutOpen             de uitgang is open en het apparaat heeft geantwoord
     rcInOpen              er is iets van het apparaat ontvangen
     rcAnswer              het apparaat antwoordt op SysEx (Device ID / Model ID kloppen)
@@ -34,7 +37,7 @@ uses
 {$ELSE}
   System.Classes, System.SysUtils,
 {$ENDIF}
-  uRolandChannel;
+  uRolandChannel, uRolandWatch;
 
 type
   TRolandCheckKind = (rcPortIn, rcPortOut, rcOutOpen, rcInOpen, rcAnswer,
@@ -49,7 +52,7 @@ type
   TRolandSetupSpec = record
     DeviceName: string;
     Checks: array of TRolandCheck;
-    Probe: TThreadMethod;        // wordt bij elke test aangeroepen om het apparaat iets te laten antwoorden
+    Probe: TThreadMethod;        // bij elke vraag en test aangeroepen om het apparaat iets te laten antwoorden
     ReadyText: string;           // onderaan als alles goed is
     NotReadyText: string;        // onderaan als iets nog niet goed is
   end;
@@ -83,15 +86,14 @@ type
     FView: TRolandMidiView;
     FTimer: TTimer;
     FPrev: TRolandMidiEvent;
-    FIns, FOuts: TStringList;
-    FInIdx, FOutIdx: Integer;
+    FWatch: TRolandWatch;
     FSeenCc, FSeenMtc, FSeenSysEx, FSeenNote, FSeenProgram: Boolean;
     procedure Midi(Sender: TObject; AOutgoing: Boolean; const ABytes: TBytes);
     procedure Tick(Sender: TObject);
     procedure CheckClick(Sender: TObject; AIndex: Integer);
     procedure CloseClick(Sender: TObject);
-    procedure OpenPorts;
-    procedure RunTest;
+    procedure WatchAsk(Sender: TObject);
+    procedure ResetSeen;
     function Evaluate(const AC: TRolandCheck): TMidiCheck;
     procedure Update_;
     function DefaultTitle(const AC: TRolandCheck): string;
@@ -139,6 +141,16 @@ begin
     end;
 end;
 
+{ Een stijgende klok in milliseconden voor TRolandWatch. }
+function NowMs: Int64;
+begin
+{$IFDEF FPC}
+  Result := Int64(GetTickCount64);
+{$ELSE}
+  Result := Int64(TThread.GetTickCount64);
+{$ENDIF}
+end;
+
 { TSetupForm }
 
 constructor TSetupForm.CreateSetup(AOwner: TComponent; AChannel: TRolandChannel; const ASpec: TRolandSetupSpec;
@@ -167,30 +179,31 @@ begin
   ClientHeight := FView.PreferredHeight(Length(FSpec.Checks));
   FView.SetBounds(0, 0, FView.PreferredWidth, FView.PreferredHeight(Length(FSpec.Checks)));
 {$ENDIF}
-  FIns := TStringList.Create;
-  FOuts := TStringList.Create;
-  FChannel.ListPorts(FIns, FOuts);
-  FInIdx := FIns.IndexOf(AInName);
-  FOutIdx := FOuts.IndexOf(AOutName);
-  if FInIdx < 0 then FInIdx := 0;
-  if FOutIdx < 0 then FOutIdx := 0;
+  FWatch := TRolandWatch.Create(FChannel);
+  FWatch.OnAsk := WatchAsk;
+  FWatch.SetPorts(AInName, AOutName);
   FPrev := FChannel.OnMidi;
   FChannel.OnMidi := Midi;
   FTimer := TTimer.Create(Self);
   FTimer.Interval := 200;
   FTimer.OnTimer := Tick;
   if not FChannel.Connected then
-    OpenPorts
+  begin
+    // zonder gekozen poort de eerste die past
+    if (AInName = '') or (AOutName = '') then
+      FWatch.CyclePort(NowMs)
+    else
+      FWatch.Connect(NowMs);
+  end
   else
-    RunTest;
+    FWatch.RunTest(NowMs);
   Update_;
 end;
 
 destructor TSetupForm.Destroy;
 begin
   if Assigned(FChannel) then FChannel.OnMidi := FPrev;
-  FIns.Free;
-  FOuts.Free;
+  FWatch.Free;
   inherited Destroy;
 end;
 
@@ -214,47 +227,33 @@ end;
 
 function TSetupForm.PortName(AIns: Boolean): string;
 begin
-  Result := '';
   if AIns then
-  begin
-    if (FInIdx >= 0) and (FInIdx < FIns.Count) then Result := FIns[FInIdx];
-  end
-  else if (FOutIdx >= 0) and (FOutIdx < FOuts.Count) then
-    Result := FOuts[FOutIdx];
+    Result := FWatch.InName
+  else
+    Result := FWatch.OutName;
 end;
 
-procedure TSetupForm.OpenPorts;
+procedure TSetupForm.ResetSeen;
 begin
   FSeenCc := False; FSeenMtc := False; FSeenSysEx := False; FSeenNote := False; FSeenProgram := False;
-  if (PortName(True) <> '') and (PortName(False) <> '') then
-    if FChannel.Open(RolandStripPortIndex(PortName(True)), RolandStripPortIndex(PortName(False))) then
-      RunTest;
 end;
 
-{ Laat het apparaat antwoorden: de Identity Request en wat het apparaat zelf nog vraagt. }
-procedure TSetupForm.RunTest;
+{ Bij elke vraag en test: wat het apparaat zelf nog vraagt (de Identity Request stuurt FWatch). }
+procedure TSetupForm.WatchAsk(Sender: TObject);
 begin
-  if not FChannel.Connected then Exit;
-  FChannel.ResetAnswer;
-  FChannel.RequestIdentity;
   if Assigned(FSpec.Probe) then FSpec.Probe;
 end;
 
 procedure TSetupForm.CheckClick(Sender: TObject; AIndex: Integer);
 begin
   case FSpec.Checks[AIndex].Kind of
-    rcPortIn:
+    rcPortIn, rcPortOut:
       begin
-        if FIns.Count > 0 then FInIdx := (FInIdx + 1) mod FIns.Count;
-        OpenPorts;
-      end;
-    rcPortOut:
-      begin
-        if FOuts.Count > 0 then FOutIdx := (FOutIdx + 1) mod FOuts.Count;
-        OpenPorts;
+        ResetSeen;
+        FWatch.CyclePort(NowMs);
       end;
     rcOutOpen, rcInOpen, rcAnswer:
-      if FChannel.Connected then RunTest else OpenPorts;
+      if FChannel.Connected then FWatch.RunTest(NowMs) else FWatch.Connect(NowMs);
     rcRxCc: FSeenCc := False;
     rcRxMtc: FSeenMtc := False;
     rcRxSysEx: FSeenSysEx := False;
@@ -309,31 +308,35 @@ function TSetupForm.Evaluate(const AC: TRolandCheck): TMidiCheck;
 
 begin
   Result.Caption := DefaultTitle(AC);
-  Result.Detail := 'Click here to test';
+  if FWatch.Testing then
+    Result.Detail := 'Testing...'
+  else
+    Result.Detail := 'Click here to test';
   Result.Fix := DefaultHint(AC);
   Result.Ok := False;
   Result.Clickable := True;
   case AC.Kind of
     rcPortIn, rcPortOut:
       begin
-        Result.Detail := PortName(AC.Kind = rcPortIn);
+        Result.Detail := RolandStripPortIndex(PortName(AC.Kind = rcPortIn));
         if Result.Detail = '' then Result.Detail := '(no MIDI port found)';
-        Result.Ok := FChannel.Connected;
+        Result.Ok := FWatch.PortOk;
         if (not Result.Ok) and (FChannel.LastError <> '') then Result.Fix := FChannel.LastError;
       end;
     rcOutOpen:
       begin
-        Result.Ok := FChannel.Connected and FChannel.Answered;
-        if Result.Ok then Result.Detail := 'open, the ' + FSpec.DeviceName + ' answered';
+        Result.Ok := FWatch.TxOk(NowMs);
+        if Result.Ok then Result.Detail := 'open, the ' + FSpec.DeviceName + ' answered'
+        else if FWatch.TxFailed then Result.Fix := 'Sending on this port failed.|Click the port line to try another one.';
       end;
     rcInOpen:
       begin
-        Result.Ok := FChannel.Connected and (FChannel.RxCount > 0);
+        Result.Ok := FWatch.RxOk(NowMs);
         if Result.Ok then Result.Detail := 'open, ' + IntToStr(FChannel.RxCount) + ' messages received';
       end;
     rcAnswer:
       begin
-        Result.Ok := FChannel.Connected and FChannel.Answered;
+        Result.Ok := FWatch.IdOk(NowMs);
         if Result.Ok then
           if Length(FChannel.IdentityReply) > 0 then Result.Detail := 'identity reply received'
           else Result.Detail := 'data received';
@@ -359,6 +362,7 @@ end;
 
 procedure TSetupForm.Tick(Sender: TObject);
 begin
+  FWatch.Tick(NowMs, True);              // het venster is open: blijven vragen of het apparaat er is
   Update_;
 end;
 
