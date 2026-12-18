@@ -21,7 +21,8 @@ unit uRolandWatch;
     Watch.Tick(NowMs, MidiPaneelZichtbaar);
     View.SetChecks(RolandWatchChecks(Watch, NowMs, 'JD-Xi', ''));
 
-  De poort- en antwoordfuncties zijn virtueel, zodat een test zonder MIDI-poort kan. }
+  De poort- en antwoordfuncties zijn virtueel, zodat een test zonder MIDI-poort kan en een programma
+  met eigen MIDI-objecten (de VSR-recorder: TVsrConnection) de bewaking kan overnemen. }
 
 interface
 
@@ -70,6 +71,9 @@ type
     procedure ListPorts(AIns, AOuts: TStrings); virtual;
     { Opent de poorten: OnOpen, of anders RolandConnect. }
     function OpenPorts(const AInName, AOutName: string): Boolean; virtual;
+    { De regelmatige vraag "wie luistert?" uit Tick: standaard SendIdentity. Een editor kan er meer
+      bij vragen (de VSR ook de mixerinstellingen). }
+    procedure Ask; virtual;
   public
     constructor Create(AChannel: TRolandChannel);
     { Zet de poorten (bijvoorbeeld de bewaarde) zonder ze te openen. }
@@ -79,14 +83,14 @@ type
     function PreferPort(const AHint: string): Boolean;
     { Opent de gekozen poorten en vergeet wat we eerder over het apparaat wisten. True als het
       openen lukte. }
-    function Connect(ANow: Int64): Boolean;
+    function Connect(ANow: Int64): Boolean; virtual;
     { De volgende poort proberen die zowel een ingang als een uitgang heeft. False als het systeem
       geen enkele zo'n poort heeft. }
-    function CyclePort(ANow: Int64): Boolean;
+    function CyclePort(ANow: Int64): Boolean; virtual;
     { Verse test: alles wat we wisten vergeten en meteen een Identity Request sturen. Binnen
       ROLAND_TEST_MS moet blijken of versturen lukt, of er iets binnenkomt en of het apparaat
       antwoordt. }
-    procedure RunTest(ANow: Int64);
+    procedure RunTest(ANow: Int64); virtual;
     { Laat de volgende Tick meteen "wie luistert?" vragen. }
     procedure AskSoon(ANow: Int64);
     { Elke tick, na Channel.Poll. AWatch = de verbinding wordt nu bekeken (MIDI-paneel open of net
@@ -239,6 +243,11 @@ begin
     Result := (FChannel <> nil) and RolandConnect(FChannel, AInName, AOutName);
 end;
 
+procedure TRolandWatch.Ask;
+begin
+  SendIdentity;
+end;
+
 procedure TRolandWatch.Baseline;
 begin
   FRxLastCount := RxCount;
@@ -351,7 +360,7 @@ begin
   if AWatch and IsOpen and (ANow - FLastAsk >= lInterval) then
   begin
     FLastAsk := ANow;
-    SendIdentity;
+    Ask;
   end;
 end;
 
