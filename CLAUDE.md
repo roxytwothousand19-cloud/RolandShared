@@ -34,6 +34,12 @@ Projecten: `MC303_Editor` (Lazarus), `VM3100pro` (Lazarus), `VSR-FMX` (Delphi FM
 - Een waarde van het apparaat gaat via `SetFromDevice` (niet terugsturen), een waarde van de gebruiker via `SetFromUser`.
 - Beschrijf bij elke publieke declaratie in `{ ... }` wat hij doet en wat hij teruggeeft, boven de declaratie.
 
+## Projectbestanden
+- Een nieuwe unit, eigen of uit `RolandShared`, zet je ook in de projectbestanden, zodat hij in de IDE bij het project staat. Dat wil de eigenaar als programmeur. Ook als het project hem alleen via een andere unit gebruikt.
+  - Lazarus: in de `uses` van de `.lpr` en als unit in de `.lpi` (`<Unit>` met `IsPartOfProject`, de Project Inspector).
+  - Delphi: in de `uses` van de `.dpr` met `in '<pad>'`, en als `DCCReference` in de `.dproj` als die er is. Een `.dpr` zonder `.dproj` vindt een unit die er niet in staat niet.
+- Verwijder je een unit, haal hem dan ook uit die bestanden.
+
 ## Projectmap
 - `src\` bronnen, `tests\` console-tests (fpc), `docs\` documentatie, `tools\` scripts, `bin\` uitvoer, `.build\` tijdelijke build, `backup\`.
 - Elk project heeft een `README.md` met build-opdracht, tests en bekende beperkingen.

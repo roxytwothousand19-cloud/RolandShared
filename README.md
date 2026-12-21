@@ -3,7 +3,11 @@
 Gedeelde Pascal-units voor programma's die met Roland-apparaten praten via MIDI SysEx, en de
 besturingselementen (knoppen, faders, displays) die ze daarbij gebruiken. Bedoeld voor Delphi
 (FireMonkey) en Lazarus / Free Pascal. De units zijn gewone bronbestanden zonder
-componentregistratie: zet de map in het zoekpad van je project.
+componentregistratie: zet de map in het zoekpad van je project. Zet elke unit die je project gebruikt
+ook in de projectbestanden, zodat hij in de IDE bij het project staat: in Lazarus in de `uses` van de
+`.lpr` en in de `.lpi` (Project Inspector), in Delphi in de `uses` van de `.dpr` (met `in '<pad>'`) en
+in de `.dproj`. Ook een unit die je alleen via een andere unit gebruikt (zoals `uRolandWatch`, die
+`uRolandChannel`, `uRolandConnection` en `uRolandMidiCheck` nodig heeft).
 
 Gebruikt door:
 
