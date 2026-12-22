@@ -23,7 +23,8 @@ Gebruikt door:
 |---|---|
 | `uRolandSysEx.pas` | RQ1- en DT1-berichten bouwen en lezen, Roland-checksum, adressen. Geen MIDI-toegang en geen UI. |
 | `uRolandChannel.pas` | Een SysEx-kanaal naar een Roland-apparaat: MIDI-poorten openen, een wachtrij met minimale afstand tussen berichten, ontvangen DT1-berichten doorgeven. Geen UI. |
-| `uRolandConnection.pas` | Wat elk editorvenster rond de verbinding doet: `RolandIniName`, `RolandReadPorts` / `RolandWritePorts` (sectie `[midi]`), `RolandFindPort` (bewaarde poort terugvinden), `RolandConnect` (openen plus Identity Request) en `RolandLogMidi`. Geen UI. |
+| `uRolandConnection.pas` | Wat elk editorvenster rond de verbinding doet: `RolandReadPorts` / `RolandWritePorts` (sectie `[midi]`), `RolandFindPort` (bewaarde poort terugvinden), `RolandConnect` (openen plus Identity Request) en `RolandLogMidi`. Geen UI. |
+| `uRolandPaths.pas` | Waar het programma zijn eigen bestanden schrijft: `RolandDataDir` (op macOS `~/Library/Application Support/<programma>/`, elders de map van het programma) en `RolandIniName` (het ini-bestand daarin). Alleen SysUtils, Delphi-compatibel. |
 | `uRolandWatch.pas` | `TRolandWatch`: bewaakt de verbinding zoals het MIDI-tabblad van de VSR (poort kiezen met `CyclePort`, regelmatig een Identity Request, TX/RX/antwoord in de laatste 8 s, `RunTest`). `RolandWatchChecks` maakt de vier regels voor `TRolandMidiView`; een editor zet er eigen regels achter. De poort- en antwoordfuncties zijn virtueel: de VSR-recorder (`TVsrConnection`) vult ze in met zijn eigen MIDI-objecten, de andere editors gebruiken een `TRolandChannel`. `OnAsk` vraagt bij elke controle iets extra's (een RQ1 voor een apparaat zonder Identity Request), `NoteAnswer` meldt een antwoord dat het kanaal niet herkent (een apparaat dat geen Roland is). Geen UI. |
 | `uRolandMidiSetup.pas` | Het MIDI SETUP-venster voor elk Roland-apparaat (LCL, VSR-oranje): per apparaat kies je de controles (poort in/uit, uit open, in open, antwoord op SysEx, ontvangt C.C./MTC/SysEx/noten/programma) met `RolandSetupSpec`; eigen uitleg met `RolandSetupHint`; `RunRolandMidiSetup(Channel, Spec, In, Out)`. De verbinding bewaakt het met `TRolandWatch`: een klik op de poortregel kiest de volgende poort met een ingang en uitgang met dezelfde naam. |
 | `uRolandMidiCheck.pas` | De regels van zo'n MIDI-scherm (`TMidiChecks`) met `MidiChecksAllOk` en `MidiChecksEqual`. Geen UI, dus de code die de regels maakt is met gewone FPC te testen. |
@@ -46,6 +47,7 @@ Gebruikt door:
 | `tests/TestRolandChannel.pas` | Controleert de wachtrij, en het echt verzenden en ontvangen als er een virtuele MIDI-poort is die terugstuurt (VSLoop-A, VSLoop-B of loopMIDI). |
 | `tests/TestRolandWatch.pas` | Controleert `uRolandWatch` met een nagebootst apparaat: poortparen, volgende poort, de timers, de test en de regels. |
 | `tests/TestRolandConnection.pas` | Controleert poorten terugvinden, de ini en het logboek van `uRolandConnection`. |
+| `tests/TestRolandPaths.pas` | Controleert de gegevensmap per platform en het ini-bestand van `uRolandPaths`. |
 
 ## uRolandSysEx
 
