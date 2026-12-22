@@ -25,8 +25,6 @@ uses
 {$ENDIF}
   uRolandChannel;
 
-{ Het ini-bestand naast het programma (naam van het programma met .ini). }
-function RolandIniName: string;
 { De plek van de bewaarde poort ASaved in APorts: eerst dezelfde naam, anders dezelfde naam zonder het
   volgnummer van Windows. -1 als de poort er niet is of ASaved leeg is. }
 function RolandFindPort(APorts: TStrings; const ASaved: string): Integer;
@@ -44,11 +42,6 @@ implementation
 
 const
   cSection = 'midi';
-
-function RolandIniName: string;
-begin
-  Result := ChangeFileExt(ParamStr(0), '.ini');
-end;
 
 function RolandFindPort(APorts: TStrings; const ASaved: string): Integer;
 var
